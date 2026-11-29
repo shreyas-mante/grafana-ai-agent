@@ -29,7 +29,7 @@ COPY --from=build --chown=root:root /src/backend/target/pulseagent.jar /app/puls
 COPY --chown=root:root knowledge/ /app/knowledge/
 ENV APP_KNOWLEDGE_DIR=/app/knowledge \
     APP_DATA_DIR=/app/data \
-    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/urandom"
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k -Djdk.virtualThreadScheduler.parallelism=4 -Djdk.virtualThreadScheduler.maxPoolSize=16 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/urandom"
 USER app
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD wget -qO- http://127.0.0.1:8080/api/health || exit 1

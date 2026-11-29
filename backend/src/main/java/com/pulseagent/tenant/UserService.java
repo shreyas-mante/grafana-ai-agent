@@ -25,6 +25,18 @@ public class UserService {
 
     private static final BCryptPasswordEncoder BCRYPT = new BCryptPasswordEncoder(12);
     // Compared against when the email doesn't exist, so timing doesn't reveal which emails are registered.
+    /** At most two bcrypt hashes at once: each is deliberately CPU-heavy, and a burst must not starve other requests. */
+    private static final java.util.concurrent.Semaphore HASH_SLOTS = new java.util.concurrent.Semaphore(2, true);
+
+    private static <T> T hashing(java.util.function.Supplier<T> work) {
+        HASH_SLOTS.acquireUninterruptibly();
+        try {
+            return work.get();
+        } finally {
+            HASH_SLOTS.release();
+        }
+    }
+
     private static final String DUMMY_HASH = BCRYPT.encode("not-a-real-password-" + Crypto.randomToken(8));
 
     private final JdbcTemplate db;
@@ -69,7 +81,7 @@ public class UserService {
         if (exists != null && exists > 0) throw new IllegalArgumentException("Couldn't create the account. If you already have one, sign in instead.");
 
         String userId = "usr_" + Crypto.randomToken(9).replaceAll("[^A-Za-z0-9]", "x");
-        db.update("insert into users(id, email, password_hash, created_at) values (?,?,?,?)", userId, e, BCRYPT.encode(password), Timestamp.from(Instant.now()));
+        db.update("insert into users(id, email, password_hash, created_at) values (?,?,?,?)", userId, e, hashing(() -> BCRYPT.encode(password)), Timestamp.from(Instant.now()));
         String ws;
         String role;
         if (invite != null) {
@@ -92,15 +104,15 @@ public class UserService {
         try {
             e = normalizeEmail(email);
         } catch (IllegalArgumentException ex) {
-            BCRYPT.matches("x", DUMMY_HASH);
+            hashing(() -> BCRYPT.matches("x", DUMMY_HASH));
             return Optional.empty();
         }
         List<Map<String, Object>> rows = db.queryForList("select id, password_hash from users where email = ?", e);
         if (rows.isEmpty()) {
-            BCRYPT.matches(password == null ? "" : password, DUMMY_HASH);
+            hashing(() -> BCRYPT.matches(password == null ? "" : password, DUMMY_HASH));
             return Optional.empty();
         }
-        boolean ok = password != null && password.length() <= 128 && BCRYPT.matches(password, (String) rows.get(0).get("password_hash"));
+        boolean ok = password != null && password.length() <= 128 && hashing(() -> BCRYPT.matches(password, (String) rows.get(0).get("password_hash")));
         return ok ? Optional.of(new User((String) rows.get(0).get("id"), e)) : Optional.empty();
     }
 
