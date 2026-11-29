@@ -108,8 +108,16 @@ class ApiSecurityIntegrationTest {
         String event = """
                 {"service":"payment-service","exceptionClass":"java.lang.IllegalStateException","message":"secret alice error",
                  "frames":[{"className":"com.demo.payment.PaymentService","methodName":"charge","fileName":"PaymentService.java","lineNumber":18}]}""";
-        mvc.perform(post("/api/v1/errors").header("X-API-Key", aliceIngestKey).contentType(MediaType.APPLICATION_JSON).content(event))
-                .andExpect(status().isAccepted());
+        String firstIngest = mvc.perform(post("/api/v1/errors").header("X-API-Key", aliceIngestKey).contentType(MediaType.APPLICATION_JSON).content(event))
+                .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
+        // A new error group starts an investigation automatically; repeats of the same group within 30 minutes don't.
+        String autoId = M.readTree(firstIngest).path("investigationId").asText();
+        assertThat(autoId).startsWith("inv_");
+        String secondIngest = mvc.perform(post("/api/v1/errors").header("X-API-Key", aliceIngestKey).contentType(MediaType.APPLICATION_JSON).content(event))
+                .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
+        assertThat(M.readTree(secondIngest).has("investigationId")).isFalse();
+        mvc.perform(get("/api/investigations/" + autoId).cookie(alice)).andExpect(status().isOk());
+        mvc.perform(get("/api/investigations/" + autoId).cookie(bob)).andExpect(status().isNotFound());
         String aliceErrors = mvc.perform(get("/api/errors").cookie(alice)).andReturn().getResponse().getContentAsString();
         String bobErrors = mvc.perform(get("/api/errors").cookie(bob)).andReturn().getResponse().getContentAsString();
         assertThat(aliceErrors).contains("secret alice error");

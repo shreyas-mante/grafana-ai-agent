@@ -41,6 +41,7 @@ public class InvestigationService {
 
     private final Map<String, Investigation> running = new ConcurrentHashMap<>();
     private final Map<String, Instant> recentAlerts = new ConcurrentHashMap<>();
+    private final Map<String, Instant> recentErrors = new ConcurrentHashMap<>();
     private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
     private final Semaphore slots = new Semaphore(MAX_CONCURRENT);
     private volatile boolean ready;
@@ -99,6 +100,25 @@ public class InvestigationService {
         return Optional.of(start(ws, q, service, 30, null, "alert"));
     }
 
+    /** Starts an investigation for a reported error group, at most once per group every 30 minutes. */
+    public Optional<Investigation> startFromError(String ws, com.pulseagent.errors.ErrorGroup g) {
+        String key = ws + "|" + g.id();
+        Instant now = Instant.now();
+        Instant last = recentErrors.get(key);
+        if (last != null && last.isAfter(now.minusSeconds(1800))) return Optional.empty();
+        recentErrors.put(key, now);
+        recentErrors.entrySet().removeIf(e -> e.getValue().isBefore(now.minusSeconds(7200)));
+        String simple = g.exceptionClass() == null ? "an exception" : g.exceptionClass().replaceAll(".*[.$]", "");
+        String q = (g.service() != null ? g.service() : "A service") + " is failing with " + simple
+                + (g.path() != null ? " on " + (g.httpMethod() != null ? g.httpMethod() + " " : "") + g.path() : "")
+                + ". Find the exact code line, the change that caused it, and how to fix it.";
+        try {
+            return Optional.of(start(ws, q, g.service(), 30, g.id(), "error"));
+        } catch (IllegalStateException e) {
+            return Optional.empty(); // hourly per-workspace limit reached
+        }
+    }
+
     @Scheduled(fixedDelay = 1000)
     void poll() {
         if (!ready) return;
@@ -136,8 +156,22 @@ public class InvestigationService {
             inv.start(provider.isPresent() ? "ai" : "offline", provider.map(p -> p.name() + "/" + p.model()).orElse(null));
             repo.save(inv);
             Runnable checkpoint = () -> repo.save(inv);
-            if (provider.isPresent()) agent.investigate(inv, env, provider.get(), checkpoint);
-            else offline.investigate(inv, env, checkpoint);
+            if (provider.isPresent()) {
+                try {
+                    agent.investigate(inv, env, provider.get(), checkpoint);
+                } catch (LlmException e) {
+                    // The AI provider is down or overloaded: finish with the built-in analysis instead of failing.
+                    log.warn("Investigation {}: AI provider unavailable ({}), using built-in analysis", inv.id, e.getMessage());
+                    inv.start("offline", null);
+                    offline.investigate(inv, env, checkpoint);
+                    if (inv.report() != null) {
+                        String summary = inv.report().path("summary").asText("").replace("Offline analysis (no AI key configured). ", "");
+                        inv.report().put("summary", "The AI provider was unavailable (" + e.getMessage() + "), so this is PulseAgent's built-in analysis. " + summary);
+                    }
+                }
+            } else {
+                offline.investigate(inv, env, checkpoint);
+            }
             saveAsIncident(inv);
         } catch (LlmException e) {
             inv.fail(e.getMessage());

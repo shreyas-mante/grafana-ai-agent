@@ -24,9 +24,12 @@ public class ErrorController {
     private final ErrorStore store;
     private final EnvFactory envs;
 
-    public ErrorController(ErrorStore store, EnvFactory envs) {
+    private final com.pulseagent.investigation.InvestigationService investigations;
+
+    public ErrorController(ErrorStore store, EnvFactory envs, com.pulseagent.investigation.InvestigationService investigations) {
         this.store = store;
         this.envs = envs;
+        this.investigations = investigations;
     }
 
     /** Ingest endpoint for the SDK. Accepts the ingest key (least privilege) or a member. */
@@ -34,7 +37,11 @@ public class ErrorController {
     public ResponseEntity<?> ingest(@Valid @RequestBody ErrorEventRequest event) {
         String ws = Actor.current().workspaceId();
         ErrorGroup g = store.record(ws, event, envs.forWorkspace(ws).appPackages());
-        return ResponseEntity.accepted().body(Map.of("errorId", g.id(), "count", g.count()));
+        // A failing API is investigated automatically (deduplicated per error group).
+        var inv = investigations.startFromError(ws, g);
+        return ResponseEntity.accepted().body(inv.isPresent()
+                ? Map.of("errorId", g.id(), "count", g.count(), "investigationId", inv.get().id)
+                : Map.of("errorId", g.id(), "count", g.count()));
     }
 
     @GetMapping("/api/errors")
