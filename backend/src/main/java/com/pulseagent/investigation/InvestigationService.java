@@ -44,6 +44,11 @@ public class InvestigationService {
     private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
     private final Semaphore slots = new Semaphore(MAX_CONCURRENT);
     private volatile boolean ready;
+    /** Set when this instance queued work, so the poller only queries the database when there is something to claim. */
+    private final java.util.concurrent.atomic.AtomicBoolean pending = new java.util.concurrent.atomic.AtomicBoolean(true);
+    private volatile long lastDbPollMs;
+    /** Safety net for rows queued by another instance or left behind: a query every 30 minutes keeps an idle database asleep. */
+    private static final long FALLBACK_POLL_MS = 30 * 60_000L;
 
     private final InvestigationRepo repo;
     private final EnvFactory envs;
@@ -77,6 +82,7 @@ public class InvestigationService {
         Investigation inv = new Investigation(id, ws, Redactor.redact(question), service, lookback == null ? 30 : lookback,
                 errorGroupId, trigger, Instant.now());
         repo.insert(inv);
+        pending.set(true);
         return inv;
     }
 
@@ -98,13 +104,19 @@ public class InvestigationService {
         if (!ready) return;
         int free = slots.availablePermits();
         if (free <= 0) return;
-        for (String[] job : repo.claim(free)) {
+        long nowMs = System.currentTimeMillis();
+        if (!pending.getAndSet(false) && nowMs - lastDbPollMs < FALLBACK_POLL_MS) return;
+        lastDbPollMs = nowMs;
+        List<String[]> jobs = repo.claim(free);
+        if (jobs.size() >= free) pending.set(true); // there may be more queued behind these
+        for (String[] job : jobs) {
             if (!slots.tryAcquire()) break;
             workers.submit(() -> {
                 try {
                     repo.load(job[1], job[0]).ifPresent(this::run);
                 } finally {
                     slots.release();
+                    pending.set(true); // a slot freed up: check once for queued work
                 }
             });
         }

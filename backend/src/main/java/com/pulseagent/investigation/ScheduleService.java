@@ -43,11 +43,13 @@ public class ScheduleService {
         db.update("insert into schedules(id, workspace_id, name, question, service, interval_minutes, enabled, next_run_at, created_at) values (?,?,?,?,?,?,?,?,?)",
                 id, by.workspaceId(), name, question, service, intervalMinutes, true, Timestamp.from(now.plusSeconds(60)), Timestamp.from(now));
         audit.log(by, "schedule.created", name + " every " + intervalMinutes + " min");
+        nextDue = null;
         return id;
     }
 
     public boolean setEnabled(Actor by, String id, boolean enabled) {
         boolean ok = db.update("update schedules set enabled = ? where workspace_id = ? and id = ?", enabled, by.workspaceId(), id) > 0;
+        nextDue = null;
         if (ok) audit.log(by, enabled ? "schedule.enabled" : "schedule.disabled", id);
         return ok;
     }
@@ -58,8 +60,21 @@ public class ScheduleService {
         return ok;
     }
 
+    /** When the next enabled schedule is due; null means unknown. Lets an idle server leave the database asleep. */
+    private volatile Instant nextDue;
+    private static final long MAX_SLEEP_SECONDS = 6 * 3600;
+
     @Scheduled(fixedDelay = 30_000, initialDelay = 20_000)
     void tick() {
+        Instant due = nextDue;
+        if (due != null && Instant.now().isBefore(due)) return;
+        runDue();
+        Timestamp next = db.queryForObject("select min(next_run_at) from schedules where enabled = true", Timestamp.class);
+        Instant cap = Instant.now().plusSeconds(MAX_SLEEP_SECONDS);
+        nextDue = next == null || next.toInstant().isAfter(cap) ? cap : next.toInstant();
+    }
+
+    private void runDue() {
         Timestamp now = Timestamp.from(Instant.now());
         for (Map<String, Object> s : db.queryForList("select id, workspace_id, question, service, interval_minutes from schedules where enabled = true and next_run_at <= ? limit 20", now)) {
             int interval = ((Number) s.get("interval_minutes")).intValue();

@@ -27,7 +27,10 @@ public class DataSourceConfig {
     DataSource dataSource(AppProperties props) throws Exception {
         HikariConfig cfg = new HikariConfig();
         cfg.setMaximumPoolSize(8);
-        cfg.setMinimumIdle(1);
+        // Keep no idle connections: serverless Postgres (Neon) can then scale to zero while the app is idle.
+        cfg.setMinimumIdle(0);
+        cfg.setIdleTimeout(60_000);
+        cfg.setMaxLifetime(10 * 60_000);
         cfg.setPoolName("pulseagent-db");
         String url = props.platform().databaseUrl();
         if (url == null || url.isBlank()) {
