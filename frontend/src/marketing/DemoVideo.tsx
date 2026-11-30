@@ -4,7 +4,18 @@ import { Icon } from '../components/Icon';
 /** The product tour video. Nothing is downloaded until someone presses play. */
 export default function DemoVideo() {
   const video = useRef<HTMLVideoElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [started, setStarted] = useState(false);
+  const [preload, setPreload] = useState<'none' | 'metadata' | 'auto'>('none');
+
+  // Fetch the small header when the player comes near the screen, so playback starts instantly.
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setPreload('metadata'); return; }
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setPreload((p) => (p === 'none' ? 'metadata' : p)); io.disconnect(); } }, { rootMargin: '800px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const play = () => {
     const v = video.current;
@@ -20,11 +31,11 @@ export default function DemoVideo() {
   }, []);
 
   return (
-    <div className={`l-video ${started ? 'started' : ''}`}>
+    <div ref={box} className={`l-video ${started ? 'started' : ''}`} onPointerEnter={() => setPreload('auto')}>
       <video
         ref={video}
         controls={started}
-        preload="none"
+        preload={preload}
         playsInline
         poster="/media/pulseagent-demo-poster.jpg"
         aria-label="PulseAgent product tour: from a failing API to the exact line, author, commit and fix"
