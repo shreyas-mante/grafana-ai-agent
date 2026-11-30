@@ -43,7 +43,13 @@ public class ErrorReporter {
 
     public ErrorReporter(PulseAgentProperties props) {
         this.props = props;
-        URI u = URI.create(props.getEndpoint().replaceAll("/+$", "") + "/api/v1/errors");
+        if (props.getEndpoint() == null || props.getEndpoint().isBlank()) {
+            throw new IllegalStateException("pulseagent.endpoint is required, e.g. https://your-pulseagent-host");
+        }
+        if (props.getIngestKey() == null || props.getIngestKey().isBlank()) {
+            throw new IllegalStateException("pulseagent.ingest-key is required: create an ingest key in PulseAgent (Settings > API keys) and pass it via an environment variable");
+        }
+        URI u = URI.create(props.getEndpoint().trim().replaceAll("/+$", "") + "/api/v1/errors");
         if (!"https".equals(u.getScheme()) && !isLocal(u)) {
             throw new IllegalStateException("pulseagent.endpoint must use https (http is allowed only for localhost)");
         }

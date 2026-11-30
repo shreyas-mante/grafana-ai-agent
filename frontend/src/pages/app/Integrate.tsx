@@ -16,7 +16,7 @@ export default function Integrate() {
       icon: 'code', title: 'Spring Boot SDK', key: 'ingest',
       desc: 'Reports unhandled exceptions with stack frames and the deployed commit, so investigations can point at the exact line. Reporting is asynchronous and never blocks or breaks your app.',
       steps: [
-        { title: 'Add the dependency', code: `<dependency>\n  <groupId>com.pulseagent</groupId>\n  <artifactId>pulseagent-spring-boot-starter</artifactId>\n  <version>0.1.0</version>\n</dependency>` },
+        { title: 'Add the dependency', body: 'Published on JitPack. Gradle: implementation \'com.github.shreyas-mante:pulseagent-java-sdk:v0.1.1\' with maven { url \'https://jitpack.io\' }. Full guide: github.com/shreyas-mante/pulseagent-java-sdk', code: `<!-- pom.xml -->\n<repositories>\n  <repository>\n    <id>jitpack.io</id>\n    <url>https://jitpack.io</url>\n  </repository>\n</repositories>\n\n<dependency>\n  <groupId>com.github.shreyas-mante</groupId>\n  <artifactId>pulseagent-java-sdk</artifactId>\n  <version>v0.1.1</version>\n</dependency>` },
         { title: 'Configure it', body: 'Keep the key in an environment variable. Never commit it.', code: `# application.yml\npulseagent:\n  enabled: true\n  endpoint: ${origin}\n  ingest-key: \${PULSEAGENT_INGEST_KEY}\n  service: payment-service\n  environment: production\n  commit-sha: \${GIT_COMMIT}   # lets PulseAgent find the exact line, author and commit` },
         { title: 'Deploy and check', body: 'Exceptions appear on the Errors page within seconds.' },
       ],

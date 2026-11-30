@@ -36,10 +36,16 @@ const SECURITY: { icon: IconName; title: string; body: string }[] = [
 ];
 
 const SNIPPETS: Record<string, string> = {
-  'Spring Boot SDK': `<dependency>
-  <groupId>com.pulseagent</groupId>
-  <artifactId>pulseagent-spring-boot-starter</artifactId>
-  <version>0.1.0</version>
+  'Spring Boot SDK': `<!-- pom.xml: add the JitPack repository, then the starter -->
+<repository>
+  <id>jitpack.io</id>
+  <url>https://jitpack.io</url>
+</repository>
+
+<dependency>
+  <groupId>com.github.shreyas-mante</groupId>
+  <artifactId>pulseagent-java-sdk</artifactId>
+  <version>v0.1.1</version>
 </dependency>
 
 # application.yml

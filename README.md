@@ -59,7 +59,7 @@ On the free plan the service sleeps after 15 minutes idle (the first request tak
 
 ## Integrate your apps
 
-- **SDK:** add `pulseagent-spring-boot-starter`, set `pulseagent.endpoint`, `pulseagent.ingest-key` (from an environment variable) and `pulseagent.commit-sha`.
+- **SDK:** add `com.github.shreyas-mante:pulseagent-java-sdk:v0.1.1` from JitPack (public repo: github.com/shreyas-mante/pulseagent-java-sdk; this repo's `sdk/` module is its source of truth for the demo), set `pulseagent.endpoint`, `pulseagent.ingest-key` (from an environment variable) and `pulseagent.commit-sha`.
 - **REST API:** `POST /api/v1/investigations` with `X-API-Key`. Poll `GET /api/v1/investigations/{id}`.
 - **Grafana alerts:** add a webhook contact point to `/api/v1/webhooks/grafana` with `Authorization: Bearer <ingest key>`.
 
