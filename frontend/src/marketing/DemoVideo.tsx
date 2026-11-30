@@ -25,7 +25,6 @@ export default function DemoVideo() {
         ref={video}
         controls={started}
         preload="none"
-        muted
         playsInline
         poster="/media/pulseagent-demo-poster.jpg"
         aria-label="PulseAgent product tour: from a failing API to the exact line, author, commit and fix"
@@ -34,9 +33,9 @@ export default function DemoVideo() {
         <source src="/media/pulseagent-demo.mp4" type="video/mp4" />
       </video>
       {!started && (
-        <button className="l-video-play" onClick={play} aria-label="Play the product tour (77 seconds)">
+        <button className="l-video-play" onClick={play} aria-label="Play the product tour (1 minute 33 seconds, with narration)">
           <span className="l-video-play-icon"><Icon name="play" size={30} /></span>
-          <span className="l-video-play-text">Watch the tour <em>1:17</em></span>
+          <span className="l-video-play-text">Watch the tour <em>1:33</em></span>
         </button>
       )}
     </div>

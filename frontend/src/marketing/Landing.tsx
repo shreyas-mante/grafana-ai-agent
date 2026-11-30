@@ -135,7 +135,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
               <p className="l-lead">PulseAgent investigates alerts and failing APIs like a senior SRE: it reads your metrics, logs, traces, code and runbooks, then shows the exact commit that caused it and how to fix it.</p>
               <div className="row-wrap l-hero-cta">
                 <LinkButton href={href(signedIn ? routes.app : routes.signup)} variant="primary" size="lg" iconRight="arrowRight">{signedIn ? 'Open your workspace' : 'Get started free'}</LinkButton>
-                <a className="btn btn-lg" href="#demo" onClick={(e) => { go('#demo')(e); window.setTimeout(() => window.dispatchEvent(new Event('pa-play-demo')), 500); }}><Icon name="play" />Watch the demo</a>
+                <a className="btn btn-lg" href="#demo" onClick={(e) => { window.dispatchEvent(new Event('pa-play-demo')); go('#demo')(e); }}><Icon name="play" />Watch the demo</a>
               </div>
               <ul className="l-checks">
                 <li><Icon name="check" size={15} />Read-only by design</li>
@@ -181,7 +181,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
           <div className="l-container">
             <div className="l-section-head">
               <span className="l-kicker">See it in action</span>
-              <h2>From a failing API to the exact fix, in 77 seconds</h2>
+              <h2>From a failing API to the exact fix, in 90 seconds</h2>
               <p>A real incident, end to end: the app breaks, PulseAgent investigates on its own, finds the line, the author and the commit, and proposes the safe change.</p>
             </div>
             <DemoVideo />
