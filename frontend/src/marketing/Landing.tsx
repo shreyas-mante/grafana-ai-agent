@@ -4,6 +4,7 @@ import { CodeBlock, LinkButton } from '../components/ui';
 import { useDocumentTitle } from '../lib/hooks';
 import { href, routes } from '../lib/router';
 import ProductPreview from './ProductPreview';
+import DemoVideo from './DemoVideo';
 import { useReveal } from '../lib/reveal';
 
 const FEATURES: { icon: IconName; title: string; body: string }[] = [
@@ -81,8 +82,8 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
   useDocumentTitle('');
   const [snippet, setSnippet] = useState('Spring Boot SDK');
   const [menuOpen, setMenuOpen] = useState(false);
-  const nav = [['#features', 'Features'], ['#how', 'How it works'], ['#developers', 'Developers'], ['#security', 'Security'], ['#faq', 'FAQ'], ['#contact', 'Contact']];
-  useReveal('.l-section-head, .l-step, .l-feature, .l-sec-item, .l-faq-item, .l-dev-code, .l-contact-card, .l-cta-inner, .l-strip p, .l-strip ul');
+  const nav = [['#demo', 'Demo'], ['#features', 'Features'], ['#how', 'How it works'], ['#developers', 'Developers'], ['#security', 'Security'], ['#faq', 'FAQ'], ['#contact', 'Contact']];
+  useReveal('.l-video, .l-section-head, .l-step, .l-feature, .l-sec-item, .l-faq-item, .l-dev-code, .l-contact-card, .l-cta-inner, .l-strip p, .l-strip ul');
 
   // Deep links such as /#contact scroll to that section.
   useEffect(() => {
@@ -134,7 +135,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
               <p className="l-lead">PulseAgent investigates alerts and failing APIs like a senior SRE: it reads your metrics, logs, traces, code and runbooks, then shows the exact commit that caused it and how to fix it.</p>
               <div className="row-wrap l-hero-cta">
                 <LinkButton href={href(signedIn ? routes.app : routes.signup)} variant="primary" size="lg" iconRight="arrowRight">{signedIn ? 'Open your workspace' : 'Get started free'}</LinkButton>
-                <a className="btn btn-lg" href="#how" onClick={go('#how')}><Icon name="play" />See how it works</a>
+                <a className="btn btn-lg" href="#demo" onClick={(e) => { go('#demo')(e); window.setTimeout(() => window.dispatchEvent(new Event('pa-play-demo')), 500); }}><Icon name="play" />Watch the demo</a>
               </div>
               <ul className="l-checks">
                 <li><Icon name="check" size={15} />Read-only by design</li>
@@ -173,6 +174,17 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
                 <Icon name="mail" />shreyas.mante@gmail.com
               </a>
             </div>
+          </div>
+        </section>
+
+        <section id="demo" className="l-section l-demo">
+          <div className="l-container">
+            <div className="l-section-head">
+              <span className="l-kicker">See it in action</span>
+              <h2>From a failing API to the exact fix, in 77 seconds</h2>
+              <p>A real incident, end to end: the app breaks, PulseAgent investigates on its own, finds the line, the author and the commit, and proposes the safe change.</p>
+            </div>
+            <DemoVideo />
           </div>
         </section>
 
