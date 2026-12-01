@@ -205,3 +205,53 @@ textarea.json-editor { font-family: var(--mono); font-size: 12.5px; min-height: 
 .auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12.5px; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 .auth-legal { text-align: center; margin-top: 18px; }
+
+/* ---------- Section tabs (one tab bar per sidebar section) ---------- */
+.section-tabs { max-width: 1240px; margin: 0 auto 18px; display: flex; gap: 4px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+.section-tabs::-webkit-scrollbar { display: none; }
+.section-tab { padding: 10px 14px; color: var(--muted); font-weight: 600; font-size: 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.section-tab:hover { color: var(--text); text-decoration: none; }
+.section-tab.active { color: var(--text); border-bottom-color: var(--accent); }
+
+/* ---------- Connect ---------- */
+.connect-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.connect-card { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.connect-head { display: flex; align-items: center; gap: 12px; }
+.connect-head h3 { font-size: 17px; }
+.connect-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--accent-bg); color: var(--accent-text); }
+.connect-icon svg { width: 21px; height: 21px; }
+.connect-why { color: var(--text-2); font-size: 14px; }
+.connect-help { padding: 12px 14px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--border); }
+.connect-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--text-2); }
+.connect-more { grid-column: 1 / -1; }
+.link-btn { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; color: var(--accent-text); cursor: pointer; font-weight: 600; justify-self: start; }
+@media (max-width: 900px) { .connect-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Plan & usage ---------- */
+.meter { height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.meter > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.5s var(--ease); }
+.meter.warn > span { background: var(--warn); }
+.meter.bad > span { background: var(--bad); }
+.usage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.meter-block { display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 760px) { .usage-grid { grid-template-columns: minmax(0, 1fr); } }
+.plans-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+@media (max-width: 900px) { .plans-grid { grid-template-columns: minmax(0, 1fr); } }
+.plan-card { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-sm); }
+.plan-card.popular { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); box-shadow: 0 18px 50px -24px color-mix(in srgb, var(--accent) 70%, transparent); }
+.plan-card.current { outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.plan-card h3 { font-size: 18px; }
+.plan-ribbon { position: absolute; top: -11px; left: 22px; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: #fff; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+.plan-price b { font-size: 34px; letter-spacing: -0.02em; }
+.plan-price span { color: var(--muted); margin-left: 4px; }
+.plan-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 9px; color: var(--text-2); font-size: 14px; flex: 1; }
+.plan-list li { display: flex; gap: 8px; align-items: flex-start; }
+.plan-list svg { color: var(--accent-text); flex: none; margin-top: 3px; }
+.upgrade-modal { width: min(560px, 100%); }
+.upgrade-body { display: block; }
+.upgrade-amount b { font-size: 26px; }
+.upgrade-qr { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; padding: 14px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--border); }
+.upgrade-qr img { border-radius: 10px; background: #fff; padding: 6px; image-rendering: pixelated; }
+.upi-app-btn { align-self: flex-start; }
+@media (hover: hover) and (pointer: fine) { .upi-app-btn { display: none; } }
+.select-sm { height: 30px; padding: 0 28px 0 8px; font-size: 12.5px; width: auto; }

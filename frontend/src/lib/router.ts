@@ -45,6 +45,10 @@ export const routes = {
   integrate: '/app/integrate',
   settings: '/app/settings',
   account: '/app/account',
+  connect: '/app/connect',
+  plan: '/app/plan',
+  team: '/app/team',
+  admin: '/app/admin',
 };
 
 export const href = (path: string) => '#' + path;

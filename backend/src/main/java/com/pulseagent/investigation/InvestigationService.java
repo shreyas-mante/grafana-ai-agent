@@ -57,9 +57,11 @@ public class InvestigationService {
     private final OfflineInvestigator offline;
     private final KnowledgeBase kb;
     private final NotificationService notify;
+    private final com.pulseagent.billing.UsageService usage;
 
     public InvestigationService(InvestigationRepo repo, EnvFactory envs, AgentRunner agent, OfflineInvestigator offline,
-                                KnowledgeBase kb, NotificationService notify) {
+                                KnowledgeBase kb, NotificationService notify, com.pulseagent.billing.UsageService usage) {
+        this.usage = usage;
         this.repo = repo;
         this.envs = envs;
         this.agent = agent;
@@ -79,10 +81,16 @@ public class InvestigationService {
         if (repo.countRecent(ws, trigger, 60) >= MAX_QUEUED_PER_WORKSPACE_PER_HOUR) {
             throw new IllegalStateException("This workspace started too many investigations in the last hour. Try again later.");
         }
+        if (!usage.investigationAllowed(ws)) {
+            var plan = usage.plan(ws);
+            throw new com.pulseagent.billing.PlanLimitException("This workspace has used its " + plan.investigationsPerMonth + " investigations for this month on the "
+                    + plan.label + " plan. Upgrade on the Plan page for more.");
+        }
         String id = "inv_" + java.util.HexFormat.of().formatHex(Crypto.randomBytes(8));
         Investigation inv = new Investigation(id, ws, Redactor.redact(question), service, lookback == null ? 30 : lookback,
                 errorGroupId, trigger, Instant.now());
         repo.insert(inv);
+        usage.countInvestigation(ws);
         pending.set(true);
         return inv;
     }
@@ -166,7 +174,9 @@ public class InvestigationService {
                     offline.investigate(inv, env, checkpoint);
                     if (inv.report() != null) {
                         String summary = inv.report().path("summary").asText("").replace("Offline analysis (no AI key configured). ", "");
-                        inv.report().put("summary", "The AI provider was unavailable (" + e.getMessage() + "), so this is PulseAgent's built-in analysis. " + summary);
+                        inv.report().put("summary", (e instanceof com.pulseagent.billing.AiQuotaException
+                                ? "This month's built-in AI allowance is used up, so this is PulseAgent's built-in analysis. Upgrade for full AI reports. "
+                                : "The AI provider was unavailable (" + e.getMessage() + "), so this is PulseAgent's built-in analysis. ") + summary);
                     }
                 }
             } else {

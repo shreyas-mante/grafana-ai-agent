@@ -50,10 +50,13 @@ class ApiSecurityIntegrationTest {
         r.add("app.limits.ai-per-minute", () -> "1000");
         r.add("app.google.client-id", () -> "test-client.apps.googleusercontent.com");
         r.add("app.google.client-secret", () -> "test-secret");
+        r.add("app.billing.admins", () -> "admin@example.com");
+        r.add("app.billing.upi-id", () -> "pulseagent@okbank");
     }
 
     @Autowired MockMvc mvc;
     @Autowired com.pulseagent.tenant.UserService users;
+    @Autowired com.pulseagent.billing.UsageService usage;
 
     Cookie alice;
     Cookie bob;
@@ -64,6 +67,8 @@ class ApiSecurityIntegrationTest {
     void setUp() throws Exception {
         alice = signup("alice@example.com", "Alice Corp");
         bob = signup("bob@example.com", "Bob Corp");
+        // Alice's team needs more than the Free plan's single member for the invite tests.
+        usage.setPlan(wsOf(alice), com.pulseagent.billing.Plan.TEAM, 30);
         aliceAdminKey = createKey(alice, "{\"name\":\"ci\",\"scope\":\"admin\"}");
         aliceIngestKey = createKey(alice, "{\"name\":\"app\",\"scope\":\"ingest\"}");
     }
@@ -77,6 +82,10 @@ class ApiSecurityIntegrationTest {
                 .andExpect(header().string("Set-Cookie", containsString("SameSite=Strict")))
                 .andReturn();
         return res.getResponse().getCookie("pa_session");
+    }
+
+    String wsOf(Cookie who) throws Exception {
+        return M.readTree(mvc.perform(get("/api/auth/me").cookie(who)).andReturn().getResponse().getContentAsString()).path("workspaceId").asText();
     }
 
     String createKey(Cookie who, String body) throws Exception {
@@ -163,6 +172,83 @@ class ApiSecurityIntegrationTest {
         String fresh = users.loginWithGoogle("3003", "frank@example.com", "Frank's workspace", null);
         assertThat(users.hasPassword(fresh)).isFalse();
         assertThat(users.firstWorkspace(fresh)).isPresent();
+    }
+
+    @Test
+    void freePlanLimitsMembersAndInvestigations() throws Exception {
+        Cookie gina = signup("gina@example.com", "Gina Corp");
+        JsonNode bill = M.readTree(mvc.perform(get("/api/billing").cookie(gina)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(bill.path("plan").path("id").asText()).isEqualTo("free");
+        assertThat(bill.path("plans").size()).isEqualTo(3);
+        assertThat(bill.path("upi").path("id").asText()).isEqualTo("pulseagent@okbank");
+        // Free allows one member: no invites.
+        mvc.perform(w(post("/api/admin/invites"), gina).contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"MEMBER\"}"))
+                .andExpect(status().isBadRequest());
+        // Monthly investigation limit returns 402 with an upgrade hint.
+        String ws = wsOf(gina);
+        for (int i = 0; i < com.pulseagent.billing.Plan.FREE.investigationsPerMonth; i++) usage.countInvestigation(ws);
+        var res = mvc.perform(w(post("/api/investigations"), gina).contentType(MediaType.APPLICATION_JSON).content("{\"question\":\"why?\"}"))
+                .andExpect(status().isPaymentRequired()).andReturn().getResponse().getContentAsString();
+        assertThat(res).contains("Upgrade");
+    }
+
+    @Test
+    void builtInAiIsMeteredAndStopsAtThePlanAllowance() {
+        String ws = "ws_meter_test";
+        var fake = new com.pulseagent.llm.Llm.Provider() {
+            public String name() { return "fake"; }
+            public String model() { return "fake-1"; }
+            public com.pulseagent.llm.Llm.Session session(String system, java.util.List<com.pulseagent.llm.Llm.ToolSpec> tools) {
+                return new com.pulseagent.llm.Llm.Session() {
+                    public void user(String t) {}
+                    public void assistant(String t) {}
+                    public void toolResults(java.util.List<com.pulseagent.llm.Llm.ToolResult> r) {}
+                    public com.pulseagent.llm.Llm.Turn next(boolean allowTools) { return new com.pulseagent.llm.Llm.Turn("ok", java.util.List.of()); }
+                    public long lastTokens() { return 100_000; }
+                };
+            }
+        };
+        var s = new com.pulseagent.billing.MeteredProvider(fake, ws, usage).session("sys", java.util.List.of());
+        s.next(false);
+        s.next(false);
+        assertThat(usage.usage(ws).aiTokens()).isEqualTo(200_000);
+        // Free allows 150k tokens a month: the next call is refused before reaching the model.
+        org.junit.jupiter.api.Assertions.assertThrows(com.pulseagent.billing.AiQuotaException.class, () -> s.next(false));
+    }
+
+    @Test
+    void upiUpgradeNeedsAdminApproval() throws Exception {
+        Cookie hank = signup("hank@example.com", "Hank Corp");
+        Cookie admin = signup("admin@example.com", "Platform");
+        String up = "{\"plan\":\"%s\",\"utr\":\"%s\"}";
+        mvc.perform(w(post("/api/billing/upgrade"), hank).contentType(MediaType.APPLICATION_JSON).content(up.formatted("pro", "12345")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(w(post("/api/billing/upgrade"), hank).contentType(MediaType.APPLICATION_JSON).content(up.formatted("free", "123456789012")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(w(post("/api/billing/upgrade"), hank).contentType(MediaType.APPLICATION_JSON).content(up.formatted("pro", "123456789012")))
+                .andExpect(status().isAccepted());
+        mvc.perform(w(post("/api/billing/upgrade"), hank).contentType(MediaType.APPLICATION_JSON).content(up.formatted("team", "123456789013")))
+                .andExpect(status().isBadRequest()); // one pending request at a time
+        // Only platform admins see or decide payments; others get 404.
+        mvc.perform(get("/api/platform/upgrades").cookie(hank)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/platform/upgrades").header("X-API-Key", aliceAdminKey)).andExpect(status().isNotFound());
+        JsonNode pending = M.readTree(mvc.perform(get("/api/platform/upgrades").cookie(admin)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        String id = null;
+        for (JsonNode p : pending) if ("hank@example.com".equals(p.path("requested_by").asText())) id = p.path("id").asText();
+        assertThat(id).isNotNull();
+        mvc.perform(w(post("/api/platform/upgrades/" + id + "/approve"), hank).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(w(post("/api/platform/upgrades/" + id + "/approve"), admin).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk());
+        JsonNode bill = M.readTree(mvc.perform(get("/api/billing").cookie(hank)).andReturn().getResponse().getContentAsString());
+        assertThat(bill.path("plan").path("id").asText()).isEqualTo("pro");
+        assertThat(bill.path("plan").path("expiresAt").asText()).isNotBlank();
+        assertThat(bill.path("pending").isNull() || bill.path("pending").isMissingNode()).isTrue();
+        assertThat(M.readTree(mvc.perform(get("/api/auth/me").cookie(admin)).andReturn().getResponse().getContentAsString())
+                .path("platformAdmin").asBoolean()).isTrue();
+        // The same UTR can't be reused.
+        mvc.perform(w(post("/api/billing/upgrade"), hank).contentType(MediaType.APPLICATION_JSON).content(up.formatted("team", "123456789012")))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

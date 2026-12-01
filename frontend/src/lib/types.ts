@@ -6,6 +6,8 @@ export interface Me {
   workspaceId: string;
   workspaceName: string;
   hasPassword?: boolean;
+  plan?: 'free' | 'pro' | 'team';
+  platformAdmin?: boolean;
   workspaces: { id: string; name: string; role: string }[];
 }
 

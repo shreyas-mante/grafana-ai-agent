@@ -214,3 +214,13 @@
   .l-video-play-icon { width: 68px; height: 68px; }
   .l-video-play-text { font-size: 14px; }
 }
+
+/* Pricing */
+.l-pricing { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; max-width: 1080px; margin: 0 auto; }
+.l-price { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 26px; border-radius: 20px; border: 1px solid var(--border); background: var(--bg); }
+.l-price.popular { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); box-shadow: 0 30px 80px -40px color-mix(in srgb, var(--accent) 80%, transparent); transform: translateY(-6px); }
+.l-price h3 { font-size: 20px; }
+.l-price-tag { color: var(--muted); font-size: 14px; margin-top: -8px; }
+.l-price .plan-list { margin-bottom: 6px; }
+.l-price-note { text-align: center; color: var(--muted); font-size: 14px; margin-top: 22px; }
+@media (max-width: 900px) { .l-pricing { grid-template-columns: minmax(0, 1fr); max-width: 460px; } .l-price.popular { transform: none; } }

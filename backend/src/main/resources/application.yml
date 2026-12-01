@@ -54,6 +54,12 @@ logging:
     org.springframework.security: WARN
 
 app:
+  billing:
+    # Platform admins (comma-separated emails) approve UPI payments and manage plans.
+    admins: ${APP_PLATFORM_ADMINS:}
+    # Where customers pay. Empty = the upgrade screen asks them to contact you instead.
+    upi-id: ${APP_UPI_ID:}
+    upi-name: ${APP_UPI_NAME:PulseAgent}
   # Sign in with Google (OpenID Connect). Leave empty to hide the button.
   google:
     client-id: ${GOOGLE_CLIENT_ID:}
@@ -82,6 +88,8 @@ app:
     base-url: ${APP_LLM_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
     max-steps: 10
     timeout-seconds: 120
+    # Built-in AI for workspaces without their own key (uses api-key above), metered per plan.
+    builtin-model: ${APP_BUILTIN_MODEL:gemini-flash-lite-latest}
   prometheus:
     url: ${APP_PROMETHEUS_URL:http://localhost:9090}
     bearer-token: ${APP_PROMETHEUS_TOKEN:}

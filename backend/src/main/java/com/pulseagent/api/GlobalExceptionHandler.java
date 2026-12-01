@@ -64,6 +64,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(502).body(Map.of("error", e.getMessage()));
     }
 
+    @ExceptionHandler(com.pulseagent.billing.PlanLimitException.class)
+    ResponseEntity<?> planLimit(com.pulseagent.billing.PlanLimitException e) {
+        return ResponseEntity.status(402).body(Map.of("error", e.getMessage(), "upgrade", true));
+    }
+
     @ExceptionHandler(IllegalStateException.class)
     ResponseEntity<?> busy(IllegalStateException e) {
         return ResponseEntity.status(503).body(Map.of("error", e.getMessage()));

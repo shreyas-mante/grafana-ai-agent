@@ -5,6 +5,7 @@ import { EmptyState, LinkButton, Spinner } from './components/ui';
 import Landing from './marketing/Landing';
 import Auth from './pages/Auth';
 import { api } from './lib/api';
+import { sectionFor } from './lib/nav';
 import { href, match, navigate, routes, useRoute } from './lib/router';
 import type { ActionItem, Me, Meta } from './lib/types';
 
@@ -18,6 +19,9 @@ const Actions = lazy(() => import('./pages/app/Actions'));
 const Integrate = lazy(() => import('./pages/app/Integrate'));
 const Settings = lazy(() => import('./pages/app/Settings'));
 const Account = lazy(() => import('./pages/app/Account'));
+const Connect = lazy(() => import('./pages/app/Connect'));
+const Plan = lazy(() => import('./pages/app/Plan'));
+const Admin = lazy(() => import('./pages/app/Admin'));
 
 const INVITE_KEY = 'pa_pending_invite';
 
@@ -106,6 +110,10 @@ function Root() {
   else if (path === routes.integrate) page = <Integrate />;
   else if (path === routes.settings) page = isOwner ? <Settings me={me} onChange={loadMeta} /> : <NotFound inApp />;
   else if (path === routes.account) page = <Account me={me} />;
+  else if (path === routes.connect) page = <Connect me={me} meta={meta} onChange={loadMeta} />;
+  else if (path === routes.plan) page = <Plan me={me} />;
+  else if (path === routes.team) page = isOwner ? <Settings me={me} onChange={loadMeta} initial="members" /> : <NotFound inApp />;
+  else if (path === routes.admin) page = me.platformAdmin ? <Admin /> : <NotFound inApp />;
   else page = <NotFound inApp />;
 
   return (
@@ -120,9 +128,24 @@ function Root() {
                 } catch (e: any) { toast(e.message, 'bad'); }
               }}>
       <ErrorBoundary resetKey={path}>
+        <SectionTabs path={active} isOwner={isOwner} />
         <Suspense fallback={<div className="page"><Spinner /></div>}>{page}</Suspense>
       </ErrorBoundary>
     </AppShell>
+  );
+}
+
+/** One simple tab bar per section (Incidents, Connect, Settings). */
+function SectionTabs({ path, isOwner }: { path: string; isOwner: boolean }) {
+  const section = sectionFor(path);
+  const tabs = (section?.tabs || []).filter((t) => !t.owner || isOwner);
+  if (tabs.length < 2) return null;
+  return (
+    <nav className="section-tabs" aria-label={section!.label}>
+      {tabs.map((t) => (
+        <a key={t.path} href={href(t.path)} className={`section-tab ${t.path === path ? 'active' : ''}`} aria-current={t.path === path ? 'page' : undefined}>{t.label}</a>
+      ))}
+    </nav>
   );
 }
 

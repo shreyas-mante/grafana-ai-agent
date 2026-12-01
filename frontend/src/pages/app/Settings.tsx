@@ -28,9 +28,9 @@ const CHOICES: Record<string, { value: string; label: string }[]> = {
 };
 const MODEL_HINT: Record<string, string> = { gemini: 'gemini-flash-latest', anthropic: 'claude-opus-5-5', openai: 'gpt-4o-mini, or llama-3.3-70b-versatile on Groq', none: '' };
 
-export default function Settings({ me, onChange }: { me: Me; onChange: () => void }) {
+export default function Settings({ me, onChange, initial = 'integrations' }: { me: Me; onChange: () => void; initial?: Section }) {
   useDocumentTitle('Settings');
-  const [section, setSection] = useState<Section>('integrations');
+  const [section, setSection] = useState<Section>(initial);
   const nav: { id: Section; label: string; icon: IconName }[] = [
     { id: 'integrations', label: 'Integrations', icon: 'plug' },
     { id: 'map', label: 'Service map', icon: 'network' },
@@ -38,9 +38,17 @@ export default function Settings({ me, onChange }: { me: Me; onChange: () => voi
     { id: 'members', label: 'Members', icon: 'users' },
     { id: 'audit', label: 'Audit log', icon: 'list' },
   ];
+  if (initial === 'members') {
+    return (
+      <div className="page fade-in">
+        <PageHeader title="Team" description={`People in ${me.workspaceName} and invite links. Your plan sets how many members you can have.`} />
+        <Members me={me} />
+      </div>
+    );
+  }
   return (
     <div className="page fade-in">
-      <PageHeader title="Settings" description={`${me.workspaceName}: integrations, keys and people. Secrets are encrypted and never shown again after saving.`} />
+      <PageHeader title="Advanced settings" description={`${me.workspaceName}: every integration, service map, API keys, members and the audit log. Secrets are encrypted and never shown again after saving.`} />
       <div className="settings-layout">
         <nav className="settings-nav" aria-label="Settings sections">
           {nav.map((n) => <button key={n.id} aria-current={section === n.id} onClick={() => setSection(n.id)}><Icon name={n.icon} />{n.label}</button>)}

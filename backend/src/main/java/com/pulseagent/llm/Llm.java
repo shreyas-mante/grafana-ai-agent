@@ -29,6 +29,9 @@ public final class Llm {
         Turn next(boolean allowTools);
 
         void toolResults(List<ToolResult> results);
+
+        /** Tokens used by the most recent {@link #next} call, when the provider reports them (for plan metering). */
+        default long lastTokens() { return 0; }
     }
 
     public interface Provider {

@@ -44,7 +44,10 @@ public class UserService {
     private final AuditService audit;
     private final AppProperties props;
 
-    public UserService(JdbcTemplate db, WorkspaceService workspaces, AuditService audit, AppProperties props) {
+    private final com.pulseagent.billing.UsageService usage;
+
+    public UserService(JdbcTemplate db, WorkspaceService workspaces, AuditService audit, AppProperties props, com.pulseagent.billing.UsageService usage) {
+        this.usage = usage;
         this.db = db;
         this.workspaces = workspaces;
         this.audit = audit;
@@ -79,6 +82,7 @@ public class UserService {
                     Hashing.sha256Hex(inviteToken), Timestamp.from(Instant.now()));
             if (rows.isEmpty()) throw new IllegalArgumentException("This invite link is invalid or has expired");
             invite = rows.get(0);
+            checkMemberLimit((String) invite.get("workspace_id"));
         } else if (!"open".equals(mode)) {
             throw new IllegalArgumentException("Sign-up needs an invite link");
         }
@@ -147,6 +151,14 @@ public class UserService {
         return db.queryForObject("select id from users where email = ?", String.class, e);
     }
 
+    private void checkMemberLimit(String ws) {
+        var plan = usage.plan(ws);
+        if (usage.members(ws) >= plan.members) {
+            throw new IllegalArgumentException("This workspace's " + plan.label + " plan allows " + plan.members
+                    + (plan.members == 1 ? " member" : " members") + ". Upgrade on the Plan page to add more.");
+        }
+    }
+
     public boolean hasPassword(String userId) {
         List<Boolean> r = db.queryForList("select has_password from users where id = ?", Boolean.class, userId);
         return r.isEmpty() || Boolean.TRUE.equals(r.get(0));
@@ -199,6 +211,7 @@ public class UserService {
 
     public String createInvite(Actor by, String role) {
         if (!"OWNER".equals(role) && !"MEMBER".equals(role)) throw new IllegalArgumentException("Role must be OWNER or MEMBER");
+        checkMemberLimit(by.workspaceId());
         String token = Crypto.randomToken(24);
         db.update("insert into invites(token_hash, workspace_id, role, created_by, expires_at) values (?,?,?,?,?)",
                 Hashing.sha256Hex(token), by.workspaceId(), role, by.display(), Timestamp.from(Instant.now().plus(Duration.ofDays(7))));
@@ -226,6 +239,7 @@ public class UserService {
         if (rows.isEmpty()) throw new IllegalArgumentException("This invite link is invalid or has expired");
         String ws = (String) rows.get(0).get("workspace_id");
         if (role(userId, ws).isPresent()) throw new IllegalArgumentException("You're already a member of that workspace");
+        checkMemberLimit(ws);
         db.update("insert into memberships(user_id, workspace_id, role, created_at) values (?,?,?,?)", userId, ws, rows.get(0).get("role"), Timestamp.from(Instant.now()));
         db.update("update invites set used = true where token_hash = ?", Hashing.sha256Hex(inviteToken));
         audit.log(ws, email(userId).orElse(userId), "member.joined", String.valueOf(rows.get(0).get("role")));

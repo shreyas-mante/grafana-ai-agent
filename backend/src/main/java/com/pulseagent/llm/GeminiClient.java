@@ -66,7 +66,10 @@ public class GeminiClient implements Llm.Provider {
             }
         }
         ArrayNode contents = JsonUtil.arr();
+        long[] lastTokens = {0};
         return new Llm.Session() {
+            @Override public long lastTokens() { return lastTokens[0]; }
+
             @Override public void user(String text) {
                 contents.addObject().put("role", "user").putArray("parts").addObject().put("text", text);
             }
@@ -84,7 +87,9 @@ public class GeminiClient implements Llm.Provider {
                     body.putObject("toolConfig").putObject("functionCallingConfig").put("mode", allowTools ? "AUTO" : "NONE");
                 }
                 body.putObject("generationConfig").put("temperature", 0.2).put("maxOutputTokens", 8192);
+                lastTokens[0] = 0;
                 JsonNode res = post("/models/" + model + ":generateContent", body);
+                lastTokens[0] = res.path("usageMetadata").path("totalTokenCount").asLong(0);
                 JsonNode content = res.path("candidates").path(0).path("content");
                 if (content.isMissingNode() || !content.has("parts")) {
                     String reason = res.path("candidates").path(0).path("finishReason").asText(res.path("promptFeedback").path("blockReason").asText("unknown"));

@@ -1,6 +1,9 @@
 package com.pulseagent.llm;
 
+import com.pulseagent.billing.MeteredProvider;
+import com.pulseagent.billing.UsageService;
 import com.pulseagent.config.AppProperties;
+import org.springframework.beans.factory.annotation.Value;
 import com.pulseagent.tenant.SettingsService;
 import org.springframework.stereotype.Component;
 
@@ -9,9 +12,8 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Builds the AI provider a workspace configured (bring your own key). Only the bootstrap
- * workspace may fall back to the operator's environment key, so one tenant can never spend
- * another's quota.
+ * Builds the AI provider for a workspace: its own key if it configured one (never limited),
+ * otherwise the built-in AI on the operator's key, metered against the workspace's plan.
  */
 @Component
 public class LlmFactory {
@@ -21,10 +23,20 @@ public class LlmFactory {
     private final SettingsService settings;
     private final AppProperties props;
     private final Map<String, Cached> cache = new ConcurrentHashMap<>();
+    private final UsageService usage;
+    private final String builtinModel;
 
-    public LlmFactory(SettingsService settings, AppProperties props) {
+    public LlmFactory(SettingsService settings, AppProperties props, UsageService usage,
+                      @Value("${app.llm.builtin-model:gemini-flash-lite-latest}") String builtinModel) {
         this.settings = settings;
         this.props = props;
+        this.usage = usage;
+        this.builtinModel = builtinModel;
+    }
+
+    /** True when the workspace uses the built-in (metered) AI rather than its own key. */
+    public boolean usesBuiltIn(String ws) {
+        return forWorkspace(ws).map(p -> p instanceof MeteredProvider).orElse(false);
     }
 
     public Optional<Llm.Provider> forWorkspace(String ws) {
@@ -42,6 +54,13 @@ public class LlmFactory {
     }
 
     private Llm.Provider build(String ws) {
+        Llm.Provider own = buildOwn(ws);
+        if (own != null) return own;
+        if (!props.llm().configured()) return null;
+        return new MeteredProvider(new GeminiClient(props.llm().apiKey(), builtinModel, props.llm().embeddingModel()), ws, usage);
+    }
+
+    private Llm.Provider buildOwn(String ws) {
         String provider = settings.getOr(ws, "llm.provider", "none");
         String key = settings.get(ws, "llm.apiKey");
         String model = settings.get(ws, "llm.model");

@@ -3,9 +3,9 @@ import { api } from '../lib/api';
 import { initials } from '../lib/format';
 import { href, navigate, routes } from '../lib/router';
 import type { Me, Meta } from '../lib/types';
+import { SECTIONS, sectionFor } from '../lib/nav';
 import { Icon, type IconName } from './Icon';
 
-interface NavItem { path: string; label: string; icon: IconName; owner?: boolean; badge?: number }
 
 export default function AppShell({ me, meta, active, pendingActions, children, onSignOut, onSwitch }: {
   me: Me; meta: Meta | null; active: string; pendingActions: number; children: ReactNode; onSignOut: () => void; onSwitch: (id: string) => void;
@@ -13,24 +13,14 @@ export default function AppShell({ me, meta, active, pendingActions, children, o
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [active]);
 
-  const groups: { title: string; items: NavItem[] }[] = [
-    { title: 'Investigate', items: [
-      { path: routes.app, label: 'Overview', icon: 'home' },
-      { path: routes.investigations, label: 'Investigations', icon: 'search' },
-      { path: routes.errors, label: 'Errors', icon: 'alert' },
-      { path: routes.actions, label: 'Actions', icon: 'shield', badge: pendingActions },
-    ] },
-    { title: 'Configure', items: [
-      { path: routes.knowledge, label: 'Knowledge base', icon: 'book' },
-      { path: routes.schedules, label: 'Scheduled checks', icon: 'clock' },
-      { path: routes.integrate, label: 'Integrate', icon: 'plug' },
-      { path: routes.settings, label: 'Settings', icon: 'settings', owner: true },
-      { path: routes.account, label: 'Account', icon: 'user' },
-    ] },
+  const current = sectionFor(active)?.id;
+  const items = [
+    ...SECTIONS.map((x) => ({ id: x.id, path: x.path, label: x.label, icon: x.icon, badge: x.id === 'incidents' ? pendingActions : 0 })),
+    ...(me.platformAdmin ? [{ id: 'admin', path: routes.admin, label: 'Admin', icon: 'shield' as IconName, badge: 0 }] : []),
   ];
 
   const health: { label: string; on: boolean; detail: string }[] = meta ? [
-    { label: 'AI', on: meta.aiMode === 'ai', detail: meta.aiMode === 'ai' ? (meta.model || 'connected') : 'Offline mode' },
+    { label: 'AI', on: meta.aiMode === 'ai', detail: meta.aiMode !== 'ai' ? 'Offline mode' : (meta.model || '').startsWith('built-in') ? 'Built-in AI' : (meta.model || 'connected') },
     { label: 'Metrics', on: !!meta.prometheusHost, detail: meta.prometheusHost || 'Not connected' },
     { label: 'Code', on: meta.codeProvider !== 'none', detail: meta.codeProvider === 'none' ? 'Not connected' : meta.codeProvider },
     { label: 'Logs', on: meta.loki, detail: meta.loki ? 'Loki' : 'Off' },
@@ -62,23 +52,21 @@ export default function AppShell({ me, meta, active, pendingActions, children, o
           )}
         </div>
 
-        <nav className="nav">
-          {groups.map((g) => (
-            <div key={g.title} className="nav-group">
-              <div className="nav-title">{g.title}</div>
-              {g.items.filter((i) => !i.owner || me.role === 'OWNER').map((i) => (
-                <a key={i.path} href={href(i.path)} className={`nav-item ${active === i.path ? 'active' : ''}`} aria-current={active === i.path ? 'page' : undefined}>
-                  <Icon name={i.icon} />{i.label}
-                  {!!i.badge && <span className="nav-badge" aria-label={`${i.badge} pending`}>{i.badge}</span>}
-                </a>
-              ))}
-            </div>
-          ))}
+        <nav className="nav" aria-label="Main">
+          {items.map((i) => {
+            const on = i.id === 'admin' ? active === routes.admin : current === i.id;
+            return (
+              <a key={i.id} href={href(i.path)} className={`nav-item ${on ? 'active' : ''}`} aria-current={on ? 'page' : undefined}>
+                <Icon name={i.icon} />{i.label}
+                {!!i.badge && <span className="nav-badge" aria-label={`${i.badge} waiting for approval`}>{i.badge}</span>}
+              </a>
+            );
+          })}
         </nav>
 
         <div className="sidebar-foot">
           {meta && (
-            <a className="health" href={href(me.role === 'OWNER' ? routes.settings : routes.integrate)} title="Integration status">
+            <a className="health" href={href(routes.connect)} title="Connections">
               <div className="health-title">Connections</div>
               {health.map((h) => (
                 <div key={h.label} className="health-row">

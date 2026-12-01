@@ -5,6 +5,7 @@ import { useDocumentTitle } from '../lib/hooks';
 import { href, routes } from '../lib/router';
 import ProductPreview from './ProductPreview';
 import DemoVideo from './DemoVideo';
+import Pricing from './Pricing';
 import { useReveal } from '../lib/reveal';
 
 const FEATURES: { icon: IconName; title: string; body: string }[] = [
@@ -82,8 +83,8 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
   useDocumentTitle('');
   const [snippet, setSnippet] = useState('Spring Boot SDK');
   const [menuOpen, setMenuOpen] = useState(false);
-  const nav = [['#demo', 'Demo'], ['#features', 'Features'], ['#how', 'How it works'], ['#developers', 'Developers'], ['#security', 'Security'], ['#faq', 'FAQ'], ['#contact', 'Contact']];
-  useReveal('.l-video, .l-section-head, .l-step, .l-feature, .l-sec-item, .l-faq-item, .l-dev-code, .l-contact-card, .l-cta-inner, .l-strip p, .l-strip ul');
+  const nav = [['#demo', 'Demo'], ['#features', 'Features'], ['#how', 'How it works'], ['#developers', 'Developers'], ['#pricing', 'Pricing'], ['#security', 'Security'], ['#faq', 'FAQ'], ['#contact', 'Contact']];
+  useReveal('.l-video, .l-price, .l-section-head, .l-step, .l-feature, .l-sec-item, .l-faq-item, .l-dev-code, .l-contact-card, .l-cta-inner, .l-strip p, .l-strip ul');
 
   // Deep links such as /#contact scroll to that section.
   useEffect(() => {
@@ -253,6 +254,8 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
             </div>
           </div>
         </section>
+
+        <Pricing signedIn={signedIn} />
 
         <section id="security" className="l-section l-alt">
           <div className="l-container">

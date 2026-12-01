@@ -52,6 +52,14 @@ public class AuthController {
     private final AuditService audit;
     private final AppProperties props;
     private final GoogleAuthController google;
+    private com.pulseagent.billing.BillingService billing;
+    private com.pulseagent.billing.UsageService usage;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setBilling(com.pulseagent.billing.BillingService billing, com.pulseagent.billing.UsageService usage) {
+        this.billing = billing;
+        this.usage = usage;
+    }
 
     public AuthController(ApiKeyService keys, SessionTokenService sessions, UserService users, WorkspaceService workspaces,
                           AuditService audit, AppProperties props, GoogleAuthController google) {
@@ -148,6 +156,8 @@ public class AuthController {
         m.put("workspaceId", a.workspaceId());
         m.put("workspaceName", workspaces.name(a.workspaceId()));
         m.put("hasPassword", !a.id().startsWith("key:") && users.hasPassword(a.id()));
+        m.put("plan", usage.plan(a.workspaceId()).id());
+        m.put("platformAdmin", !a.id().startsWith("key:") && billing.isAdmin(users.email(a.id()).orElse(null)));
         m.put("workspaces", a.id().startsWith("key:") ? List.of(Map.of("id", a.workspaceId(), "name", String.valueOf(workspaces.name(a.workspaceId())), "role", a.role().name()))
                 : workspaces.forUser(a.id()));
         return m;
