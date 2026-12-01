@@ -204,3 +204,4 @@ textarea.json-editor { font-family: var(--mono); font-size: 12.5px; min-height: 
 .btn-google:hover { background: #f8f9fa; color: #1f1f1f; }
 .auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12.5px; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.auth-legal { text-align: center; margin-top: 18px; }

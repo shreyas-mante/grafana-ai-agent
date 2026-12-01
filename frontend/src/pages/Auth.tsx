@@ -161,6 +161,7 @@ export default function Auth({ mode, invite, onDone }: { mode: Mode; invite?: st
             </form>
           )}
 
+          <p className="auth-legal muted tiny">By continuing you agree to the <a href="/terms.html">Terms</a> and <a href="/privacy.html">Privacy Policy</a>.</p>
           <div className="auth-switch muted small">
             {mode === 'login'
               ? (signupMode === 'open' ? <>New here? <a href={href(routes.signup)}>Create a workspace</a></> : <>Need access? Ask a workspace owner for an invite link.</>)

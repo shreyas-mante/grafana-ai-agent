@@ -311,6 +311,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
             <div><h4>Product</h4><a href="#features" onClick={go('#features')}>Features</a><a href="#how" onClick={go('#how')}>How it works</a><a href="#security" onClick={go('#security')}>Security</a></div>
             <div><h4>Developers</h4><a href="#developers" onClick={go('#developers')}>Integrations</a><a href="#faq" onClick={go('#faq')}>FAQ</a></div>
             <div><h4>Company</h4><a href="#contact" onClick={go('#contact')}>Contact</a><a href="mailto:shreyas.mante@gmail.com?subject=PulseAgent">Email us</a></div>
+            <div><h4>Legal</h4><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Service</a></div>
             <div><h4>Account</h4><a href={href(routes.login)}>Sign in</a><a href={href(routes.signup)}>Create account</a></div>
           </nav>
         </div>
