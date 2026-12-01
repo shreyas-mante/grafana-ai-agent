@@ -6,6 +6,7 @@ import { href, routes } from '../lib/router';
 import ProductPreview from './ProductPreview';
 import DemoVideo from './DemoVideo';
 import Pricing from './Pricing';
+import Ambient from './Ambient';
 import { useReveal } from '../lib/reveal';
 
 const FEATURES: { icon: IconName; title: string; body: string }[] = [
@@ -234,7 +235,8 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
 
-        <section id="developers" className="l-section">
+        <section id="developers" className="l-section l-has-ambient">
+          <Ambient variant="a" />
           <div className="l-container l-dev">
             <div className="l-section-head left">
               <span className="l-kicker">Developers</span>
@@ -275,7 +277,8 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
 
-        <section id="faq" className="l-section">
+        <section id="faq" className="l-section l-has-ambient">
+          <Ambient variant="c" />
           <div className="l-container l-faq-wrap">
             <div className="l-section-head left">
               <span className="l-kicker">FAQ</span>
@@ -304,7 +307,8 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
         </section>
       </main>
 
-      <footer className="l-footer">
+      <footer className="l-footer l-has-ambient">
+        <Ambient variant="b" />
         <div className="l-container l-footer-inner">
           <div className="stack-sm">
             <a className="brand" href={href(routes.home)}><span className="brand-mark"><Icon name="logo" size={18} /></span>PulseAgent</a>
