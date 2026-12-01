@@ -4,6 +4,7 @@ import { Alert, Button, TextInput } from '../components/ui';
 import { api } from '../lib/api';
 import { useDocumentTitle } from '../lib/hooks';
 import { href, navigate, routes } from '../lib/router';
+import Ambient from '../marketing/Ambient';
 
 type Mode = 'login' | 'signup' | 'join';
 
@@ -107,7 +108,8 @@ export default function Auth({ mode, invite, onDone }: { mode: Mode; invite?: st
         <p className="auth-side-foot">Sessions use secure, HttpOnly cookies. Keys and passwords are never stored in your browser.</p>
       </aside>
 
-      <main className="auth-main">
+      <main className="auth-main l-has-ambient">
+        <Ambient variant="b" />
         <a className="auth-back" href={href(routes.home)}><Icon name="arrowLeft" size={14} />Back to home</a>
         <div className="auth-card fade-in">
           <h1>{mode === 'login' ? 'Welcome back' : mode === 'join' ? 'Join your team' : 'Create your workspace'}</h1>

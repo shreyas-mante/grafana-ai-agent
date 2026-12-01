@@ -128,7 +128,8 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
       </header>
 
       <main id="main">
-        <section className="l-hero">
+        <section className="l-has-ambient l-hero">
+          <Ambient variant="c" />
           <div className="l-glow" aria-hidden="true" />
           <div className="l-container l-hero-grid">
             <div className="l-hero-copy">
@@ -152,7 +153,8 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
 
-        <section id="contact" className="l-section l-contact-section">
+        <section id="contact" className="l-has-ambient l-section l-contact-section">
+          <Ambient variant="a" />
           <div className="l-container l-contact">
             <div className="l-section-head left">
               <span className="l-kicker">Contact</span>
@@ -179,7 +181,8 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
 
-        <section id="demo" className="l-section l-demo">
+        <section id="demo" className="l-has-ambient l-section l-demo">
+          <Ambient variant="b" />
           <div className="l-container">
             <div className="l-section-head">
               <span className="l-kicker">See it in action</span>
@@ -190,14 +193,16 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
 
-        <section className="l-strip" aria-label="Works with">
+        <section className="l-has-ambient l-strip" aria-label="Works with">
+          <Ambient variant="a" />
           <div className="l-container">
             <p>Works with the tools you already run</p>
             <ul>{INTEGRATIONS.map((i) => <li key={i}>{i}</li>)}</ul>
           </div>
         </section>
 
-        <section id="how" className="l-section">
+        <section id="how" className="l-has-ambient l-section">
+          <Ambient variant="c" />
           <div className="l-container">
             <div className="l-section-head">
               <span className="l-kicker">How it works</span>
@@ -217,7 +222,8 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
 
-        <section id="features" className="l-section l-alt">
+        <section id="features" className="l-has-ambient l-section l-alt">
+          <Ambient variant="a" />
           <div className="l-container">
             <div className="l-section-head">
               <span className="l-kicker">Features</span>
@@ -259,7 +265,8 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
 
         <Pricing signedIn={signedIn} />
 
-        <section id="security" className="l-section l-alt">
+        <section id="security" className="l-has-ambient l-section l-alt">
+          <Ambient variant="b" />
           <div className="l-container">
             <div className="l-section-head">
               <span className="l-kicker">Security</span>
@@ -295,7 +302,8 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
 
-        <section className="l-cta">
+        <section className="l-has-ambient l-cta">
+          <Ambient variant="c" />
           <div className="l-container l-cta-inner">
             <h2>Spend the next incident fixing, not searching.</h2>
             <p>Connect Prometheus and your repo in a few minutes. No credit card, no agents to install.</p>

@@ -122,7 +122,9 @@ a.card:hover, .card.hoverable:hover, .grid-4 > .card:hover { transform: translat
 
 /* ---------- Landing: ambient section backgrounds (marketing/Ambient.tsx) ---------- */
 .l-has-ambient { position: relative; overflow: hidden; isolation: isolate; }
-.l-has-ambient > :not(.l-ambient) { position: relative; z-index: 1; }
+.l-has-ambient > :not(.l-ambient):not(.l-glow):not(.auth-back) { position: relative; z-index: 1; }
+.l-has-ambient > .l-glow, .l-has-ambient > .auth-back { z-index: 1; }
+@media (max-width: 860px) { .l-has-ambient > .auth-back { position: relative; } }
 .l-ambient { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 .l-orb { position: absolute; width: 520px; height: 520px; border-radius: 50%; filter: blur(60px); opacity: 0.9; will-change: transform; }
 .l-orb.o1 { top: -140px; left: -120px; background: color-mix(in srgb, var(--accent) 38%, transparent); animation: orbA 22s ease-in-out infinite; }
