@@ -48,9 +48,12 @@ class ApiSecurityIntegrationTest {
         r.add("app.llm.api-key", () -> "");
         r.add("app.limits.login-per-minute", () -> "1000");
         r.add("app.limits.ai-per-minute", () -> "1000");
+        r.add("app.google.client-id", () -> "test-client.apps.googleusercontent.com");
+        r.add("app.google.client-secret", () -> "test-secret");
     }
 
     @Autowired MockMvc mvc;
+    @Autowired com.pulseagent.tenant.UserService users;
 
     Cookie alice;
     Cookie bob;
@@ -122,6 +125,44 @@ class ApiSecurityIntegrationTest {
                 .content(body.formatted("a brand new passphrase 7", "another new passphrase 8"))).andExpect(status().isForbidden());
         String audit = mvc.perform(get("/api/admin/audit").cookie(fresh)).andReturn().getResponse().getContentAsString();
         assertThat(audit).contains("password.changed");
+    }
+
+    @Test
+    void googleLoginStartsWithPkceAndRejectsForgedCallbacks() throws Exception {
+        assertThat(mvc.perform(get("/api/auth/config")).andReturn().getResponse().getContentAsString()).contains("\"google\":true");
+        var start = mvc.perform(get("/api/auth/google/start")).andExpect(status().isFound())
+                .andExpect(cookie().httpOnly("pa_oauth", true))
+                .andExpect(header().string("Set-Cookie", containsString("SameSite=Lax")))
+                .andExpect(header().string("Set-Cookie", containsString("Path=/api/auth/google")))
+                .andReturn().getResponse();
+        String location = start.getHeader("Location");
+        assertThat(location).startsWith("https://accounts.google.com/o/oauth2/v2/auth?")
+                .contains("client_id=test-client.apps.googleusercontent.com", "code_challenge_method=S256", "code_challenge=", "state=", "nonce=",
+                        "redirect_uri=http%3A%2F%2F127.0.0.1%3A8080%2Fapi%2Fauth%2Fgoogle%2Fcallback", "scope=openid+email+profile");
+        Cookie flow = start.getCookie("pa_oauth");
+        // Wrong state, or no flow cookie at all: refused before anything is sent to Google, and no session is issued.
+        for (var req : java.util.List.of(get("/api/auth/google/callback").param("code", "c").param("state", "forged").cookie(flow),
+                get("/api/auth/google/callback").param("code", "c").param("state", "forged"))) {
+            var res = mvc.perform(req).andExpect(status().isFound()).andReturn().getResponse();
+            assertThat(res.getHeader("Location")).endsWith("/?auth_error=expired#/login");
+            assertThat(res.getCookie("pa_session")).isNull();
+        }
+        mvc.perform(get("/api/auth/google/callback").param("error", "access_denied")).andExpect(status().isFound())
+                .andExpect(header().string("Location", containsString("auth_error=denied")));
+    }
+
+    @Test
+    void googleIdentityLinksToExistingAccountAndCannotBeHijacked() throws Exception {
+        signup("erin@example.com", "Erin Corp");
+        String linked = users.loginWithGoogle("1001", "Erin@Example.com", null, null);
+        assertThat(users.loginWithGoogle("1001", "erin@example.com", null, null)).isEqualTo(linked);
+        assertThat(users.hasPassword(linked)).isTrue();
+        // The same email with a different Google account must not take over the linked account.
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> users.loginWithGoogle("2002", "erin@example.com", null, null));
+        // A brand-new Google user (open sign-up in tests) gets an account without a usable password.
+        String fresh = users.loginWithGoogle("3003", "frank@example.com", "Frank's workspace", null);
+        assertThat(users.hasPassword(fresh)).isFalse();
+        assertThat(users.firstWorkspace(fresh)).isPresent();
     }
 
     @Test

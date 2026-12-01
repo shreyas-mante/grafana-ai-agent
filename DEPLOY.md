@@ -76,3 +76,11 @@ Then run `scripts/dev.sh`, then `scripts/chaos.sh on`, and open **Errors**, then
 - **API keys:** revoke in Settings → API keys, then create new ones.
 - **Integration tokens:** revoke on the provider's site, then paste the new one in Settings.
 - **Bootstrap keys:** `scripts/gen-prod-keys.sh --force`, update the hashes in Render.
+
+## Sign in with Google (optional)
+
+1. Google Cloud Console → APIs & Services → **OAuth consent screen**: External, app name "PulseAgent", support email, scopes `openid`, `email`, `profile` (no verification needed for these). Publish the app (or add test users while in Testing).
+2. **Credentials → Create credentials → OAuth client ID → Web application**.
+   - Authorized redirect URIs: `https://<your-host>/api/auth/google/callback` (and `http://127.0.0.1:8080/api/auth/google/callback` for local development).
+3. In Render → the service → **Environment**, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then save (the service redeploys).
+4. The "Continue with Google" button appears on the sign-in page. Existing users with the same verified email are linked automatically; new users still need an invite link when sign-up is invite-only.

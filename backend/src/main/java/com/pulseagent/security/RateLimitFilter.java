@@ -39,7 +39,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             String ip = req.getRemoteAddr();
             String bucket;
             int limit;
-            if (path.equals("/api/auth/login") || path.equals("/api/auth/signup") || path.equals("/api/auth/password")) {
+            if (path.equals("/api/auth/login") || path.equals("/api/auth/signup") || path.equals("/api/auth/password") || path.startsWith("/api/auth/google/")) {
                 bucket = "login";
                 limit = limits.loginPerMinute();
             } else if (path.equals("/api/v1/errors")) {

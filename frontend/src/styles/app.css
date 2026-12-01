@@ -198,3 +198,9 @@ textarea.json-editor { font-family: var(--mono); font-size: 12.5px; min-height: 
   .topbar { padding-top: env(safe-area-inset-top); height: calc(54px + env(safe-area-inset-top)); }
   .sidebar { padding-top: calc(14px + env(safe-area-inset-top)); }
 }
+
+/* Continue with Google */
+.btn-google { background: #fff; color: #1f1f1f; border-color: #dadce0; gap: 10px; font-weight: 600; }
+.btn-google:hover { background: #f8f9fa; color: #1f1f1f; }
+.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12.5px; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }

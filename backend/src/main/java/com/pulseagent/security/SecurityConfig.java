@@ -56,6 +56,7 @@ public class SecurityConfig {
                         req.getRequestURI().equals("/widget.js") || req.getRequestURI().startsWith("/api/widget/") ? "cross-origin" : "same-origin")))
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/api/auth/login", "/api/auth/signup", "/api/auth/logout", "/api/auth/config",
+                        "/api/auth/google/start", "/api/auth/google/callback",
                         "/api/health", "/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/errors", "/api/v1/webhooks/grafana").hasAnyRole("INGEST", "MEMBER")
                 .requestMatchers("/api/widget/**").hasRole("WIDGET")

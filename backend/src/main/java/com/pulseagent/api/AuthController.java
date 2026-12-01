@@ -41,7 +41,7 @@ public class AuthController {
 
     public record JoinRequest(@NotBlank @Size(max = 100) String inviteToken) {}
 
-    public record PasswordChangeRequest(@NotBlank @Size(max = 128) String currentPassword, @NotBlank @Size(max = 128) String newPassword) {}
+    public record PasswordChangeRequest(@Size(max = 128) String currentPassword, @NotBlank @Size(max = 128) String newPassword) {}
 
     private static final String GENERIC = "That email and password don't match.";
 
@@ -51,9 +51,11 @@ public class AuthController {
     private final WorkspaceService workspaces;
     private final AuditService audit;
     private final AppProperties props;
+    private final GoogleAuthController google;
 
     public AuthController(ApiKeyService keys, SessionTokenService sessions, UserService users, WorkspaceService workspaces,
-                          AuditService audit, AppProperties props) {
+                          AuditService audit, AppProperties props, GoogleAuthController google) {
+        this.google = google;
         this.keys = keys;
         this.sessions = sessions;
         this.users = users;
@@ -64,7 +66,7 @@ public class AuthController {
 
     @GetMapping("/config")
     public Map<String, Object> config() {
-        return Map.of("signup", props.platform().signup());
+        return Map.of("signup", props.platform().signup(), "google", google.enabled());
     }
 
     @PostMapping("/login")
@@ -145,6 +147,7 @@ public class AuthController {
         m.put("role", a.role().name());
         m.put("workspaceId", a.workspaceId());
         m.put("workspaceName", workspaces.name(a.workspaceId()));
+        m.put("hasPassword", !a.id().startsWith("key:") && users.hasPassword(a.id()));
         m.put("workspaces", a.id().startsWith("key:") ? List.of(Map.of("id", a.workspaceId(), "name", String.valueOf(workspaces.name(a.workspaceId())), "role", a.role().name()))
                 : workspaces.forUser(a.id()));
         return m;

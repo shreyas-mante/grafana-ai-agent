@@ -67,6 +67,11 @@ public class UserService {
     public Membership signup(String email, String password, String workspaceName, String inviteToken) {
         String e = normalizeEmail(email);
         checkPassword(password);
+        return create(e, hashing(() -> BCRYPT.encode(password)), true, null, workspaceName, inviteToken);
+    }
+
+    /** Shared by password and Google sign-up: enforces the sign-up mode and invites, then creates user + membership. */
+    private Membership create(String e, String passwordHash, boolean hasPassword, String googleSub, String workspaceName, String inviteToken) {
         String mode = props.platform().signup();
         Map<String, Object> invite = null;
         if (inviteToken != null && !inviteToken.isBlank()) {
@@ -81,7 +86,8 @@ public class UserService {
         if (exists != null && exists > 0) throw new IllegalArgumentException("Couldn't create the account. If you already have one, sign in instead.");
 
         String userId = "usr_" + Crypto.randomToken(9).replaceAll("[^A-Za-z0-9]", "x");
-        db.update("insert into users(id, email, password_hash, created_at) values (?,?,?,?)", userId, e, hashing(() -> BCRYPT.encode(password)), Timestamp.from(Instant.now()));
+        db.update("insert into users(id, email, password_hash, has_password, google_sub, created_at) values (?,?,?,?,?,?)",
+                userId, e, passwordHash, hasPassword, googleSub, Timestamp.from(Instant.now()));
         String ws;
         String role;
         if (invite != null) {
@@ -117,21 +123,52 @@ public class UserService {
     }
 
     /**
+     * Signs in with a verified Google identity. Finds the user by Google id, else links an existing account with
+     * the same verified email, else creates one (subject to the sign-up mode and invites). Returns the user id.
+     */
+    @Transactional
+    public String loginWithGoogle(String googleSub, String email, String workspaceName, String inviteToken) {
+        if (googleSub == null || !googleSub.matches("[0-9A-Za-z_-]{1,64}")) throw new IllegalArgumentException("invalid");
+        String e = normalizeEmail(email);
+        List<String> bySub = db.queryForList("select id from users where google_sub = ?", String.class, googleSub);
+        if (!bySub.isEmpty()) return bySub.get(0);
+        List<Map<String, Object>> byEmail = db.queryForList("select id, google_sub from users where email = ?", e);
+        if (!byEmail.isEmpty()) {
+            String id = (String) byEmail.get(0).get("id");
+            Object existing = byEmail.get(0).get("google_sub");
+            if (existing != null && !googleSub.equals(existing)) throw new IllegalArgumentException("conflict");
+            db.update("update users set google_sub = ? where id = ?", googleSub, id);
+            firstWorkspace(id).ifPresent(ws -> audit.log(ws, e, "login.google.linked", "Google sign-in linked to this account"));
+            return id;
+        }
+        // New account: no usable password until the user sets one on the Account page.
+        String unusable = hashing(() -> BCRYPT.encode(Crypto.randomToken(32)));
+        create(e, unusable, false, googleSub, workspaceName, inviteToken);
+        return db.queryForObject("select id from users where email = ?", String.class, e);
+    }
+
+    public boolean hasPassword(String userId) {
+        List<Boolean> r = db.queryForList("select has_password from users where id = ?", Boolean.class, userId);
+        return r.isEmpty() || Boolean.TRUE.equals(r.get(0));
+    }
+
+    /**
      * Changes a user's password after checking the current one. Sessions issued before the change stop
      * working (see {@link #sessionRole}). Throws IllegalArgumentException with a user-facing message.
      */
     public void changePassword(String userId, String currentPassword, String newPassword) {
-        List<Map<String, Object>> rows = db.queryForList("select password_hash from users where id = ?", userId);
+        List<Map<String, Object>> rows = db.queryForList("select password_hash, has_password from users where id = ?", userId);
         if (rows.isEmpty()) throw new IllegalArgumentException("Your account was not found.");
         String hash = (String) rows.get(0).get("password_hash");
-        boolean ok = currentPassword != null && currentPassword.length() <= 128 && hashing(() -> BCRYPT.matches(currentPassword, hash));
+        boolean firstPassword = Boolean.FALSE.equals(rows.get(0).get("has_password")); // Google-only account setting its first password
+        boolean ok = firstPassword || (currentPassword != null && currentPassword.length() <= 128 && hashing(() -> BCRYPT.matches(currentPassword, hash)));
         if (!ok) throw new IllegalArgumentException("Your current password is incorrect.");
         checkPassword(newPassword);
         if (newPassword.equals(currentPassword)) throw new IllegalArgumentException("Choose a password different from your current one.");
         String newHash = hashing(() -> BCRYPT.encode(newPassword));
         // Whole seconds: a session issued in the same second as the change (this browser's new one) stays valid.
         Timestamp changedAt = Timestamp.from(Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
-        db.update("update users set password_hash = ?, password_changed_at = ? where id = ?", newHash, changedAt, userId);
+        db.update("update users set password_hash = ?, password_changed_at = ?, has_password = ? where id = ?", newHash, changedAt, true, userId);
     }
 
     /** The user's role in a workspace, unless the session was issued before the user's last password change. */

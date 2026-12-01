@@ -54,6 +54,10 @@ logging:
     org.springframework.security: WARN
 
 app:
+  # Sign in with Google (OpenID Connect). Leave empty to hide the button.
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
   platform:
     # postgres://user:pass@host/db (Neon) or a jdbc: URL. Empty = embedded H2 file in the data dir.
     database-url: ${DATABASE_URL:}

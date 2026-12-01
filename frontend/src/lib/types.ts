@@ -5,6 +5,7 @@ export interface Me {
   role: Role;
   workspaceId: string;
   workspaceName: string;
+  hasPassword?: boolean;
   workspaces: { id: string; name: string; role: string }[];
 }
 
