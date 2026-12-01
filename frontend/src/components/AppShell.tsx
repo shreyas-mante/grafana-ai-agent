@@ -25,6 +25,7 @@ export default function AppShell({ me, meta, active, pendingActions, children, o
       { path: routes.schedules, label: 'Scheduled checks', icon: 'clock' },
       { path: routes.integrate, label: 'Integrate', icon: 'plug' },
       { path: routes.settings, label: 'Settings', icon: 'settings', owner: true },
+      { path: routes.account, label: 'Account', icon: 'user' },
     ] },
   ];
 

@@ -17,6 +17,7 @@ const Schedules = lazy(() => import('./pages/app/Schedules'));
 const Actions = lazy(() => import('./pages/app/Actions'));
 const Integrate = lazy(() => import('./pages/app/Integrate'));
 const Settings = lazy(() => import('./pages/app/Settings'));
+const Account = lazy(() => import('./pages/app/Account'));
 
 const INVITE_KEY = 'pa_pending_invite';
 
@@ -104,6 +105,7 @@ function Root() {
   else if (path === routes.actions) page = <Actions isOwner={isOwner} onChange={loadMeta} />;
   else if (path === routes.integrate) page = <Integrate />;
   else if (path === routes.settings) page = isOwner ? <Settings me={me} onChange={loadMeta} /> : <NotFound inApp />;
+  else if (path === routes.account) page = <Account me={me} />;
   else page = <NotFound inApp />;
 
   return (

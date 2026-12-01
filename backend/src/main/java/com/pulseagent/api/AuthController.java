@@ -41,6 +41,8 @@ public class AuthController {
 
     public record JoinRequest(@NotBlank @Size(max = 100) String inviteToken) {}
 
+    public record PasswordChangeRequest(@NotBlank @Size(max = 128) String currentPassword, @NotBlank @Size(max = 128) String newPassword) {}
+
     private static final String GENERIC = "That email and password don't match.";
 
     private final ApiKeyService keys;
@@ -85,6 +87,23 @@ public class AuthController {
         if (ws.isEmpty()) return ResponseEntity.status(403).body(Map.of("error", "Your account isn't in any workspace. Ask an owner for an invite."));
         audit.log(ws.get(), user.get().email(), "login", "password");
         return session(Map.of("kind", "user", "sub", user.get().id(), "ws", ws.get(), "name", user.get().email()));
+    }
+
+    /** Changes the signed-in user's password. Other sessions are signed out; this browser gets a fresh session. */
+    @PostMapping("/password")
+    public ResponseEntity<?> changePassword(@Valid @RequestBody PasswordChangeRequest req) throws InterruptedException {
+        Actor a = Actor.current();
+        if (a == null || !"session".equals(a.via()) || a.id().startsWith("key:")) {
+            return ResponseEntity.status(403).body(Map.of("error", "Sign in with your email and password to change it."));
+        }
+        try {
+            users.changePassword(a.id(), req.currentPassword(), req.newPassword());
+        } catch (IllegalArgumentException e) {
+            if (e.getMessage() != null && e.getMessage().startsWith("Your current password")) Thread.sleep(300);
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+        audit.log(a, "password.changed", "Other sessions were signed out");
+        return session(Map.of("kind", "user", "sub", a.id(), "ws", a.workspaceId(), "name", a.display()));
     }
 
     @PostMapping("/signup")

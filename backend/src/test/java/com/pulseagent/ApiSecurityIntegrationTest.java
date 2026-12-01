@@ -87,6 +87,44 @@ class ApiSecurityIntegrationTest {
     }
 
     @Test
+    void passwordChangeChecksCurrentPasswordAndSignsOutOtherSessions() throws Exception {
+        Cookie first = signup("dave@example.com", "Dave Corp");
+        String login = "{\"email\":\"dave@example.com\",\"password\":\"%s\"}";
+        Cookie second = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content(login.formatted("correct horse battery staple"))).andExpect(status().isOk()).andReturn().getResponse().getCookie("pa_session");
+        Thread.sleep(1100); // sessions issued in an earlier second than the change are the ones signed out
+
+        String body = "{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}";
+        mvc.perform(w(post("/api/auth/password"), second).contentType(MediaType.APPLICATION_JSON)
+                .content(body.formatted("wrong password here", "a brand new passphrase 7"))).andExpect(status().isBadRequest());
+        mvc.perform(w(post("/api/auth/password"), second).contentType(MediaType.APPLICATION_JSON)
+                .content(body.formatted("correct horse battery staple", "short"))).andExpect(status().isBadRequest());
+        // Without the CSRF header the cookie is not accepted for a state-changing request.
+        mvc.perform(post("/api/auth/password").cookie(second).contentType(MediaType.APPLICATION_JSON)
+                .content(body.formatted("correct horse battery staple", "a brand new passphrase 7"))).andExpect(status().isUnauthorized());
+
+        var changed = mvc.perform(w(post("/api/auth/password"), second).contentType(MediaType.APPLICATION_JSON)
+                        .content(body.formatted("correct horse battery staple", "a brand new passphrase 7")))
+                .andExpect(status().isOk()).andExpect(cookie().httpOnly("pa_session", true)).andReturn();
+        Cookie fresh = changed.getResponse().getCookie("pa_session");
+
+        mvc.perform(get("/api/auth/me").cookie(first)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/me").cookie(second)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/me").cookie(fresh)).andExpect(status().isOk());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(login.formatted("correct horse battery staple")))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(login.formatted("a brand new passphrase 7")))
+                .andExpect(status().isOk());
+
+        // API keys have no password to change.
+        String adminKey = createKey(fresh, "{\"name\":\"ci\",\"scope\":\"admin\"}");
+        mvc.perform(post("/api/auth/password").header("X-API-Key", adminKey).contentType(MediaType.APPLICATION_JSON)
+                .content(body.formatted("a brand new passphrase 7", "another new passphrase 8"))).andExpect(status().isForbidden());
+        String audit = mvc.perform(get("/api/admin/audit").cookie(fresh)).andReturn().getResponse().getContentAsString();
+        assertThat(audit).contains("password.changed");
+    }
+
+    @Test
     void anonymousIsRejectedAndHealthIsOpen() throws Exception {
         mvc.perform(get("/api/investigations")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/investigations").header("X-API-Key", "pa_admin_not_a_real_key_000000000000")).andExpect(status().isUnauthorized());

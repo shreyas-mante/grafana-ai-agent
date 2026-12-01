@@ -116,6 +116,35 @@ public class UserService {
         return ok ? Optional.of(new User((String) rows.get(0).get("id"), e)) : Optional.empty();
     }
 
+    /**
+     * Changes a user's password after checking the current one. Sessions issued before the change stop
+     * working (see {@link #sessionRole}). Throws IllegalArgumentException with a user-facing message.
+     */
+    public void changePassword(String userId, String currentPassword, String newPassword) {
+        List<Map<String, Object>> rows = db.queryForList("select password_hash from users where id = ?", userId);
+        if (rows.isEmpty()) throw new IllegalArgumentException("Your account was not found.");
+        String hash = (String) rows.get(0).get("password_hash");
+        boolean ok = currentPassword != null && currentPassword.length() <= 128 && hashing(() -> BCRYPT.matches(currentPassword, hash));
+        if (!ok) throw new IllegalArgumentException("Your current password is incorrect.");
+        checkPassword(newPassword);
+        if (newPassword.equals(currentPassword)) throw new IllegalArgumentException("Choose a password different from your current one.");
+        String newHash = hashing(() -> BCRYPT.encode(newPassword));
+        // Whole seconds: a session issued in the same second as the change (this browser's new one) stays valid.
+        Timestamp changedAt = Timestamp.from(Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
+        db.update("update users set password_hash = ?, password_changed_at = ? where id = ?", newHash, changedAt, userId);
+    }
+
+    /** The user's role in a workspace, unless the session was issued before the user's last password change. */
+    public Optional<String> sessionRole(String userId, String workspaceId, long sessionIssuedAtEpochSecond) {
+        List<Map<String, Object>> r = db.queryForList(
+                "select m.role, u.password_changed_at from memberships m join users u on u.id = m.user_id where m.user_id = ? and m.workspace_id = ?",
+                userId, workspaceId);
+        if (r.isEmpty()) return Optional.empty();
+        Object changed = r.get(0).get("password_changed_at");
+        if (changed instanceof Timestamp t && sessionIssuedAtEpochSecond < t.toInstant().getEpochSecond()) return Optional.empty();
+        return Optional.of((String) r.get(0).get("role"));
+    }
+
     public Optional<String> email(String userId) {
         List<String> r = db.queryForList("select email from users where id = ?", String.class, userId);
         return r.isEmpty() ? Optional.empty() : Optional.of(r.get(0));

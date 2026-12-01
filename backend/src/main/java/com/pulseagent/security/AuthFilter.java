@@ -78,7 +78,8 @@ public class AuthFilter extends OncePerRequestFilter {
                     if (!unsafe || CSRF_VALUE.equals(req.getHeader(CSRF_HEADER))) {
                         String ws = c.get("ws");
                         if ("user".equals(c.get("kind"))) {
-                            users.role(c.get("sub"), ws).ifPresent(r ->
+                            long issuedAt = parseLong(c.get("exp")) - sessions.ttlSeconds();
+                            users.sessionRole(c.get("sub"), ws, issuedAt).ifPresent(r ->
                                     set(new Actor(ws, c.get("sub"), c.get("name"), Actor.Role.valueOf(r), "session", List.of())));
                         } else if ("key".equals(c.get("kind")) && keys.isActive(c.get("sub"))) {
                             set(new Actor(ws, "key:" + c.get("sub"), c.get("name"), Actor.Role.OWNER, "session", List.of()));
@@ -89,6 +90,14 @@ public class AuthFilter extends OncePerRequestFilter {
             chain.doFilter(req, res);
         } finally {
             SecurityContextHolder.clearContext();
+        }
+    }
+
+    private static long parseLong(String s) {
+        try {
+            return Long.parseLong(s);
+        } catch (Exception e) {
+            return 0;
         }
     }
 
