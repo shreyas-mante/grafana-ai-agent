@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Icon, type IconName } from '../components/Icon';
-import { CodeBlock, LinkButton } from '../components/ui';
+import { LinkButton } from '../components/ui';
 import { useDocumentTitle } from '../lib/hooks';
 import { href, routes } from '../lib/router';
 import ProductPreview from './ProductPreview';
+import DevCode, { type Snippet } from './DevCode';
+import Faq from './Faq';
 import DemoVideo from './DemoVideo';
 import Pricing from './Pricing';
 import Ambient from './Ambient';
 import { useReveal } from '../lib/reveal';
 import { useScramble, useSpotlight, useTilt } from './effects';
+import { loadAuthConfig } from '../lib/authConfig';
 
 const FEATURES: { icon: IconName; title: string; body: string }[] = [
   { icon: 'fileCode', title: 'Exact line, author and commit', body: 'Stack traces are mapped to the file and line at the deployed commit, with git blame, the linked pull request, and the newest change near the failure.' },
@@ -44,7 +47,7 @@ const SECURITY: { icon: IconName; title: string; body: string }[] = [
   { icon: 'list', title: 'Audit log', body: 'Logins, key changes, settings and every approval decision are recorded.' },
 ];
 
-const SNIPPETS: Record<string, string> = {
+const SNIPPET_CODE: Record<string, string> = {
   'Spring Boot SDK': `<!-- pom.xml: add the JitPack repository, then the starter -->
 <repository>
   <id>jitpack.io</id>
@@ -77,25 +80,37 @@ URL:            https://your-pulseagent-host/api/v1/webhooks/grafana
 Authorization:  Bearer <ingest key>`,
 };
 
+const SNIPPETS: Snippet[] = [
+  { label: 'Spring Boot SDK', file: 'pom.xml + application.yml', code: SNIPPET_CODE['Spring Boot SDK'] },
+  { label: 'REST API', file: 'terminal', code: SNIPPET_CODE['REST API'] },
+  { label: 'Chat widget', file: 'index.html', code: SNIPPET_CODE['Chat widget'] },
+  { label: 'Grafana alerts', file: 'Grafana contact point', code: SNIPPET_CODE['Grafana alerts'] },
+];
+
 const FAQ: { q: string; a: string }[] = [
   { q: 'Does it change anything in my systems?', a: 'No. Every investigation tool is read-only. The only way to act is a remediation proposal that a workspace owner approves; it’s then sent to your own automation with an HMAC signature, or opened as a GitHub issue.' },
   { q: 'Which AI models can I use?', a: 'Bring your own key: Gemini or Groq (both have free tiers), Claude, OpenAI, or a local model through Ollama. Without a key, PulseAgent still runs a deterministic offline investigation.' },
   { q: 'Is my source code sent to the AI?', a: 'Only about 25 lines around the failing frame, after secrets are redacted. Free AI tiers may use prompts to improve their products, so use a paid key or offline mode for confidential code.' },
   { q: 'Can it run for free?', a: 'Yes. It deploys on Render’s free plan with a free Neon Postgres database and Grafana Cloud’s free tier. The deploy guide walks through it in about 30 minutes.' },
   { q: 'What do I need to instrument?', a: 'Nothing new for metrics: it reads the Prometheus you already have. For code-level answers, add the Spring Boot starter (one dependency) or send errors to the REST API.' },
+  { q: 'How much does it cost?', a: 'Free forever for one person, with built-in AI for about five investigations a month. Pro is ₹899 a month for five members and every feature; Team is ₹2,499 for up to 50 members. Bring your own AI key on any plan for unlimited AI.' },
+  { q: 'How do I pay?', a: 'Scan the UPI QR code on the Plan page with GPay, PhonePe, Paytm or BHIM, then paste the 12-digit UTR from your receipt. Your plan is activated as soon as the payment is confirmed, usually within a few hours.' },
   { q: 'Can I self-host it?', a: 'Yes. It’s a single Docker image with PostgreSQL. All configuration comes from environment variables and the Settings page.' },
 ];
 
 export default function Landing({ signedIn }: { signedIn: boolean }) {
   useDocumentTitle('');
-  const [snippet, setSnippet] = useState('Spring Boot SDK');
   const [menuOpen, setMenuOpen] = useState(false);
   const [flipped, setFlipped] = useState<number | null>(null);
   useTilt('.l-price, .l-sec-item, .l-contact-card');
+  useTilt('.l-preview-tilt', 4);
   useSpotlight('.l-features');
   useScramble('.l-kicker');
   const nav = [['#demo', 'Demo'], ['#features', 'Features'], ['#how', 'How it works'], ['#developers', 'Developers'], ['#pricing', 'Pricing'], ['#security', 'Security'], ['#faq', 'FAQ'], ['#contact', 'Contact']];
   useReveal('.l-video, .l-price, .l-section-head, .l-step, .l-feature, .l-sec-item, .l-faq-item, .l-dev-code, .l-contact-card, .l-cta-inner, .l-strip p, .l-marquee');
+
+  // Warm the sign-in options so the sign-in page shows Google immediately.
+  useEffect(() => { if (!signedIn) loadAuthConfig().catch(() => {}); }, [signedIn]);
 
   // Deep links such as /#contact scroll to that section.
   useEffect(() => {
@@ -157,7 +172,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
               </ul>
             </div>
             <div className="l-hero-visual">
-              <ProductPreview />
+              <div className="l-preview-tilt"><ProductPreview /></div>
               <p className="l-caption">Example investigation with sample data</p>
             </div>
           </div>
@@ -276,10 +291,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
               </ul>
             </div>
             <div className="l-dev-code">
-              <div className="segmented" role="group" aria-label="Integration examples">
-                {Object.keys(SNIPPETS).map((k) => <button key={k} aria-pressed={snippet === k} onClick={() => setSnippet(k)}>{k}</button>)}
-              </div>
-              <CodeBlock code={SNIPPETS[snippet]} />
+              <DevCode snippets={SNIPPETS} />
             </div>
           </div>
         </section>
@@ -304,22 +316,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
 
-        <section id="faq" className="l-section">
-          <div className="l-container l-faq-wrap">
-            <div className="l-section-head left">
-              <span className="l-kicker">FAQ</span>
-              <h2>Questions, answered</h2>
-            </div>
-            <div className="l-faq">
-              {FAQ.map((f) => (
-                <details key={f.q} className="disclosure l-faq-item">
-                  <summary><Icon name="chevronRight" />{f.q}</summary>
-                  <p>{f.a}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
+        <Faq items={FAQ} />
 
         <section className="l-cta">
           <div className="l-container l-cta-inner">

@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import { useDocumentTitle } from '../lib/hooks';
 import { href, navigate, routes } from '../lib/router';
 import Ambient from '../marketing/Ambient';
+import { cachedAuthConfig, loadAuthConfig } from '../lib/authConfig';
 
 type Mode = 'login' | 'signup' | 'join';
 
@@ -39,8 +40,8 @@ const POINTS = [
 export default function Auth({ mode, invite, onDone }: { mode: Mode; invite?: string; onDone: () => void }) {
   useDocumentTitle(mode === 'login' ? 'Sign in' : mode === 'join' ? 'Join workspace' : 'Create account');
   const [useKey, setUseKey] = useState(false);
-  const [signupMode, setSignupMode] = useState<string | null>(null);
-  const [googleOn, setGoogleOn] = useState(false);
+  const [signupMode, setSignupMode] = useState<string | null>(() => cachedAuthConfig().signup);
+  const [googleOn, setGoogleOn] = useState(() => cachedAuthConfig().google);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [workspace, setWorkspace] = useState('');
@@ -50,7 +51,7 @@ export default function Auth({ mode, invite, onDone }: { mode: Mode; invite?: st
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api('/api/auth/config').then((c) => { setSignupMode(c.signup); setGoogleOn(!!c.google); }).catch(() => setSignupMode('invite'));
+    loadAuthConfig().then((c) => { setSignupMode(c.signup); setGoogleOn(c.google); }).catch(() => { /* keep the cached options */ });
     // Errors from the Google flow come back as ?auth_error=… ; show them once, then clean the address bar.
     const reason = new URLSearchParams(window.location.search).get('auth_error');
     if (reason) {
