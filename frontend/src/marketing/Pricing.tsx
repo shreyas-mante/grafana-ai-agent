@@ -4,7 +4,7 @@ import { href, routes } from '../lib/router';
 /** Public pricing. Numbers mirror backend billing/Plan.java. */
 const PLANS: { id: string; name: string; price: string; tagline: string; cta: string; popular?: boolean; points: [IconName, string][] }[] = [
   {
-    id: 'free', name: 'Free', price: '₹0', tagline: 'Try PulseAgent on a side project.', cta: 'Start free',
+    id: 'free', name: 'Free', price: '₹0', tagline: 'Try Linecause on a side project.', cta: 'Start free',
     points: [['sparkles', 'About 5 AI investigations a month'], ['search', '30 investigations a month'], ['user', '1 member'], ['check', 'Core features'], ['shield', 'Bring your own AI key for unlimited AI']],
   },
   {
@@ -40,7 +40,7 @@ export default function Pricing({ signedIn }: { signedIn: boolean }) {
             </div>
           ))}
         </div>
-        <p className="l-price-note">Pay by UPI (GPay, PhonePe, Paytm, BHIM). Plans run for 30 days; renew anytime. Questions? <a href="mailto:shreyas.mante@gmail.com?subject=PulseAgent pricing">Email us</a>.</p>
+        <p className="l-price-note">Pay by UPI (GPay, PhonePe, Paytm, BHIM). Plans run for 30 days; renew anytime. Questions? <a href="mailto:shreyas.mante@gmail.com?subject=Linecause pricing">Email us</a>.</p>
       </div>
     </section>
   );

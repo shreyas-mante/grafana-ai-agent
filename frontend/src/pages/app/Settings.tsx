@@ -19,7 +19,7 @@ const GROUPS: { id: string; title: string; icon: IconName; test?: string; help: 
   { id: 'tempo', title: 'Tempo traces', icon: 'activity', test: 'tempo', help: 'Optional. Lets the agent find slow spans.' },
   { id: 'grafana', title: 'Grafana dashboards', icon: 'layers', test: 'grafana', help: 'Optional. Use a Viewer service account token.' },
   { id: 'notify', title: 'Slack notifications', icon: 'bell', test: 'slack', help: 'Posts finished investigations to a channel through an incoming webhook.' },
-  { id: 'actions', title: 'Remediation webhook', icon: 'webhook', help: 'Approved actions are POSTed here, signed with HMAC-SHA256 in the X-PulseAgent-Signature header.' },
+  { id: 'actions', title: 'Remediation webhook', icon: 'webhook', help: 'Approved actions are POSTed here, signed with HMAC-SHA256 in the X-Linecause-Signature header.' },
 ];
 
 const CHOICES: Record<string, { value: string; label: string }[]> = {

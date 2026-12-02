@@ -17,7 +17,7 @@ export default function Integrate() {
       desc: 'Reports unhandled exceptions with stack frames and the deployed commit, so investigations can point at the exact line. Reporting is asynchronous and never blocks or breaks your app.',
       steps: [
         { title: 'Add the dependency', body: 'Published on JitPack. Gradle: implementation \'com.github.shreyas-mante:pulseagent-java-sdk:v0.1.1\' with maven { url \'https://jitpack.io\' }. Full guide: github.com/shreyas-mante/pulseagent-java-sdk', code: `<!-- pom.xml -->\n<repositories>\n  <repository>\n    <id>jitpack.io</id>\n    <url>https://jitpack.io</url>\n  </repository>\n</repositories>\n\n<dependency>\n  <groupId>com.github.shreyas-mante</groupId>\n  <artifactId>pulseagent-java-sdk</artifactId>\n  <version>v0.1.1</version>\n</dependency>` },
-        { title: 'Configure it', body: 'Keep the key in an environment variable. Never commit it.', code: `# application.yml\npulseagent:\n  enabled: true\n  endpoint: ${origin}\n  ingest-key: \${PULSEAGENT_INGEST_KEY}\n  service: payment-service\n  environment: production\n  commit-sha: \${GIT_COMMIT}   # lets PulseAgent find the exact line, author and commit` },
+        { title: 'Configure it', body: 'Keep the key in an environment variable. Never commit it.', code: `# application.yml\npulseagent:\n  enabled: true\n  endpoint: ${origin}\n  ingest-key: \${PULSEAGENT_INGEST_KEY}\n  service: payment-service\n  environment: production\n  commit-sha: \${GIT_COMMIT}   # lets Linecause find the exact line, author and commit` },
         { title: 'Deploy and check', body: 'Exceptions appear on the Errors page within seconds.' },
       ],
     },
@@ -52,7 +52,7 @@ export default function Integrate() {
   const g = guides[tab];
   return (
     <div className="page fade-in">
-      <PageHeader title="Integrate" description="Connect your apps to PulseAgent. Each integration uses its own least-privilege key."
+      <PageHeader title="Integrate" description="Connect your apps to Linecause. Each integration uses its own least-privilege key."
                   actions={<LinkButton href={href(routes.settings)} icon="key">Manage API keys</LinkButton>} />
       <div className="grid-4">
         {(Object.keys(guides) as Id[]).map((id) => (

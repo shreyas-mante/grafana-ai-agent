@@ -33,7 +33,7 @@ export default function Overview({ me, meta }: { me: Me; meta: Meta | null }) {
       <PageHeader title={`Good ${greeting()}, ${firstName(me.name)}`} description={`Here’s what’s happening in ${me.workspaceName}.`} />
 
       <section className="hero-card" aria-labelledby="ask-title">
-        <h2 id="ask-title" className="row" style={{ marginBottom: 12 }}><Icon name="sparkles" size={18} />Ask PulseAgent</h2>
+        <h2 id="ask-title" className="row" style={{ marginBottom: 12 }}><Icon name="sparkles" size={18} />Ask Linecause</h2>
         <AskBox />
       </section>
 

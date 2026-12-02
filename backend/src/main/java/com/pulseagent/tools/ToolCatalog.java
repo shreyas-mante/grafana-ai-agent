@@ -117,7 +117,7 @@ public class ToolCatalog {
                     return JsonUtil.obj().set("alerts", out);
                 });
 
-        add("get_recent_errors", "List recent application exceptions reported by the PulseAgent SDK, grouped and counted, with the top application stack frame.",
+        add("get_recent_errors", "List recent application exceptions reported by the Linecause SDK, grouped and counted, with the top application stack frame.",
                 List.of(p("service", "string", "Service name to filter by, optional", false)), always,
                 (a, ctx, env) -> {
                     String service = service(a, false);

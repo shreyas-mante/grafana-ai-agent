@@ -39,13 +39,13 @@ public class BillingService {
     public BillingService(JdbcTemplate db, UsageService usage, AuditService audit,
                           @Value("${app.billing.admins:}") String admins,
                           @Value("${app.billing.upi-id:}") String upiId,
-                          @Value("${app.billing.upi-name:PulseAgent}") String upiName) {
+                          @Value("${app.billing.upi-name:Linecause}") String upiName) {
         this.db = db;
         this.usage = usage;
         this.audit = audit;
         this.admins = Arrays.stream(admins.split(",")).map(s -> s.trim().toLowerCase(Locale.ROOT)).filter(s -> !s.isEmpty()).collect(Collectors.toSet());
         this.upiId = upiId == null ? "" : upiId.trim();
-        this.upiName = upiName == null || upiName.isBlank() ? "PulseAgent" : upiName.trim();
+        this.upiName = upiName == null || upiName.isBlank() ? "Linecause" : upiName.trim();
     }
 
     public boolean isAdmin(String email) {

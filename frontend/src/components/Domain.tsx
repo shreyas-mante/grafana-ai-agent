@@ -55,7 +55,7 @@ export function AskBox({ compact }: { compact?: boolean }) {
 
   return (
     <form className="ask" onSubmit={submit} noValidate>
-      <label htmlFor="ask-q" className="sr-only">What should PulseAgent investigate?</label>
+      <label htmlFor="ask-q" className="sr-only">What should Linecause investigate?</label>
       <textarea id="ask-q" className="ask-input" rows={compact ? 2 : 3} maxLength={1000} value={question}
                 placeholder="Describe the problem, e.g. “Why is checkout returning 500s since 10:15?”"
                 onChange={(e) => { setQuestion(e.target.value); setError(''); }}

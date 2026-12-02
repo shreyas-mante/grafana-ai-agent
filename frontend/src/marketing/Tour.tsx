@@ -96,7 +96,7 @@ export default function Tour({ onLiveDemo, signedIn }: { onLiveDemo?: () => void
       <div className="tour-main">
         <div ref={stage} className="tour-stage" tabIndex={0} aria-label={`Product tour, step ${i + 1} of ${STEPS.length}: ${step.title}. ${step.caption}`}>
           <div className="tour-bar"><span /><span /><span />
-            <div className="tour-url"><Icon name="lock" size={11} /><span key={step.url} className="tour-url-text">pulseagent / {step.url}</span></div>
+            <div className="tour-url"><Icon name="lock" size={11} /><span key={step.url} className="tour-url-text">linecause / {step.url}</span></div>
           </div>
           <div ref={viewport} className="tour-viewport">
             <div key={step.id} className="tour-screen" style={{ transformOrigin: `${hot.x}px ${hot.y}px` }}>

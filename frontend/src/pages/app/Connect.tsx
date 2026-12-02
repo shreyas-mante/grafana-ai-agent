@@ -16,7 +16,7 @@ export default function Connect({ me, meta, onChange }: { me: Me; meta: Meta | n
   const owner = me.role === 'OWNER';
   return (
     <div className="page fade-in">
-      <PageHeader title="Connect" description="Hook PulseAgent up to your tools. Each takes about a minute, and everything is read-only." />
+      <PageHeader title="Connect" description="Hook Linecause up to your tools. Each takes about a minute, and everything is read-only." />
       {owner ? <OwnerConnect me={me} onChange={onChange} /> : <MemberConnect meta={meta} />}
     </div>
   );
@@ -55,7 +55,7 @@ function OwnerConnect({ me, onChange }: { me: Me; onChange: () => void }) {
       <ConnectCard
         icon="chart" title="Metrics" subtitle="Prometheus or Grafana Cloud"
         connected={isSet('prometheus.url')} test="prometheus" onSaved={refresh} defs={defs}
-        why="Lets PulseAgent see error rates, latency and saturation during an incident."
+        why="Lets Linecause see error rates, latency and saturation during an incident."
         fields={[
           { name: 'prometheus.url', label: 'Prometheus URL', placeholder: 'https://prometheus-prod-…grafana.net/api/prom' },
           { name: 'prometheus.username', label: 'Username', placeholder: 'Grafana Cloud instance ID, e.g. 123456', optional: true },
@@ -71,7 +71,7 @@ function OwnerConnect({ me, onChange }: { me: Me; onChange: () => void }) {
       <ConnectCard
         icon="github" title="Code" subtitle="GitHub repository"
         connected={isSet('github.repo') && isSet('github.token')} test="code" onSaved={refresh} defs={defs}
-        why="Lets PulseAgent show the exact line, who changed it and in which commit."
+        why="Lets Linecause show the exact line, who changed it and in which commit."
         fields={[
           { name: 'github.repo', label: 'Repository', placeholder: 'your-org/payment-service' },
           { name: 'github.token', label: 'Read-only token', placeholder: 'github_pat_…' },
@@ -80,7 +80,7 @@ function OwnerConnect({ me, onChange }: { me: Me; onChange: () => void }) {
         help={<ol className="connect-steps">
           <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer noopener">GitHub → new fine-grained token</a>.</li>
           <li>Pick only this repository. Permissions: <b>Contents: Read</b> (and <b>Metadata: Read</b>).</li>
-          <li>Generate, copy and paste it here. PulseAgent never writes to your code.</li>
+          <li>Generate, copy and paste it here. Linecause never writes to your code.</li>
         </ol>}
       />
       <ConnectCard
@@ -215,7 +215,7 @@ function AiCard({ defs, billing, onSaved }: { defs: SettingDef[]; billing: any; 
       )}
       {source === 'own' && (
         <>
-          <p className="connect-why">Investigations use your key, with no monthly limit from PulseAgent.</p>
+          <p className="connect-why">Investigations use your key, with no monthly limit from Linecause.</p>
           <div className="row-wrap">
             <Button size="sm" variant="ghost" icon="zap" loading={busy} onClick={() => run({}, 'ai')}>Test</Button>
             <Button size="sm" variant="ghost" onClick={() => run({ 'llm.provider': 'none', 'llm.apiKey': '', 'llm.model': '' })}>Switch to built-in AI</Button>
@@ -249,9 +249,9 @@ function SlackCommandCard({ workspaceId, connected, onSaved }: { workspaceId: st
   useEffect(() => { if (connected) setOpen(false); }, [connected]);
   const commandUrl = `${window.location.origin}/api/v1/slack/${workspaceId}/command`;
   const manifest = JSON.stringify({
-    display_information: { name: 'PulseAgent', description: 'AI incident investigator: find the root cause from Slack', background_color: '#4f46e5' },
+    display_information: { name: 'Linecause', description: 'AI incident investigator: find the root cause from Slack', background_color: '#4f46e5' },
     features: {
-      bot_user: { display_name: 'PulseAgent', always_online: true },
+      bot_user: { display_name: 'Linecause', always_online: true },
       slash_commands: [{ command: '/pulse', url: commandUrl, description: 'Find the root cause of an incident', usage_hint: '[service:] why is checkout slow?', should_escape: false }],
     },
     oauth_config: { scopes: { bot: ['commands'] } },
@@ -277,10 +277,10 @@ function SlackCommandCard({ workspaceId, connected, onSaved }: { workspaceId: st
         </div>
         {connected ? <Badge tone="ok" icon="checkCircle">Connected</Badge> : <Badge tone="neutral">Not connected</Badge>}
       </div>
-      <p className="connect-why">Type <code>/pulse why is checkout slow?</code> in Slack. PulseAgent investigates and posts the root cause, the exact line and a link to the full report in the channel.</p>
+      <p className="connect-why">Type <code>/pulse why is checkout slow?</code> in Slack. Linecause investigates and posts the root cause, the exact line and a link to the full report in the channel.</p>
       <div className="slack-preview" aria-hidden="true">
         <div className="slack-msg"><span className="slack-avatar">You</span><div><b>you</b><p><code>/pulse payment-service: why are payments failing?</code></p></div></div>
-        <div className="slack-msg"><span className="slack-avatar bot"><Icon name="logo" size={14} /></span><div><b>PulseAgent</b> <span className="slack-app">APP</span>
+        <div className="slack-msg"><span className="slack-avatar bot"><Icon name="logo" size={14} /></span><div><b>Linecause</b> <span className="slack-app">APP</span>
           <p><b>Connection pool exhausted by slow gateway calls</b><br />Confidence: high · <b>Likely cause:</b> commit 5aef153 holds a DB connection during the gateway call.<br /><b>Code:</b> <code>PaymentService.java:18</code> · <span className="slack-link">Open the investigation</span></p></div></div>
       </div>
       {open ? (

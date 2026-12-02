@@ -134,7 +134,7 @@ public class SlackController {
     }
 
     private static String help() {
-        return "*PulseAgent* finds the root cause of incidents.\n"
+        return "*Linecause* finds the root cause of incidents.\n"
                 + "• `/pulse why is checkout slow?` starts an investigation and posts the result here\n"
                 + "• `/pulse payment-service: why are payments failing?` focuses on one service\n"
                 + "• `/pulse status` lists recent investigations";

@@ -38,7 +38,7 @@ export default function DemoVideo() {
         preload={preload}
         playsInline
         poster="/media/pulseagent-demo-poster.jpg"
-        aria-label="PulseAgent product tour: from a failing API to the exact line, author, commit and fix"
+        aria-label="Linecause product tour: from a failing API to the exact line, author, commit and fix"
         onPlay={() => setStarted(true)}
       >
         <source src="/media/pulseagent-demo.mp4" type="video/mp4" />

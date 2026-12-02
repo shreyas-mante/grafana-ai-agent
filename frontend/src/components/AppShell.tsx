@@ -38,12 +38,12 @@ export default function AppShell({ me, meta, active, pendingActions, children, o
       <a className="skip-link" href="#app-main" onClick={(e) => { e.preventDefault(); document.getElementById('app-main')?.focus(); }}>Skip to content</a>
       <header className="topbar">
         <button className="btn btn-ghost btn-icon" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen(true)}><Icon name="menu" /></button>
-        <a className="brand" href={href(routes.app)}><span className="brand-mark"><Icon name="logo" size={16} /></span>PulseAgent</a>
+        <a className="brand" href={href(routes.app)}><span className="brand-mark"><Icon name="logo" size={16} /></span>Linecause</a>
       </header>
       {open && <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
       <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="Navigation">
         <div className="sidebar-head">
-          <a className="brand" href={href(routes.app)}><span className="brand-mark"><Icon name="logo" size={16} /></span>PulseAgent</a>
+          <a className="brand" href={href(routes.app)}><span className="brand-mark"><Icon name="logo" size={16} /></span>Linecause</a>
           <button className="btn btn-ghost btn-icon btn-sm sidebar-close" aria-label="Close navigation" onClick={() => setOpen(false)}><Icon name="x" /></button>
         </div>
 

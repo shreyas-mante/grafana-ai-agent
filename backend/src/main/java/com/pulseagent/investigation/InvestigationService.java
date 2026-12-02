@@ -175,8 +175,8 @@ public class InvestigationService {
                     if (inv.report() != null) {
                         String summary = inv.report().path("summary").asText("").replace("Offline analysis (no AI key configured). ", "");
                         inv.report().put("summary", (e instanceof com.pulseagent.billing.AiQuotaException
-                                ? "This month's built-in AI allowance is used up, so this is PulseAgent's built-in analysis. Upgrade for full AI reports. "
-                                : "The AI provider was unavailable (" + e.getMessage() + "), so this is PulseAgent's built-in analysis. ") + summary);
+                                ? "This month's built-in AI allowance is used up, so this is Linecause's built-in analysis. Upgrade for full AI reports. "
+                                : "The AI provider was unavailable (" + e.getMessage() + "), so this is Linecause's built-in analysis. ") + summary);
                     }
                 }
             } else {

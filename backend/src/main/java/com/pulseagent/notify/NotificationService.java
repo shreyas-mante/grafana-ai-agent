@@ -48,7 +48,7 @@ public class NotificationService {
                 m.put("response_type", "in_channel").put("replace_original", false);
                 post(reply.responseUrl(), m);
             } catch (Exception ignored) {
-                // Slack may be unreachable; the result is still in PulseAgent.
+                // Slack may be unreachable; the result is still in Linecause.
             }
         }
         String url = settings.get(inv.workspaceId, "slack.webhookUrl");
@@ -63,7 +63,7 @@ public class NotificationService {
         String url = settings.get(ws, "slack.webhookUrl");
         if (url == null) throw new IllegalArgumentException("Set the Slack webhook URL first");
         ObjectNode m = JsonUtil.obj();
-        m.put("text", "PulseAgent is connected. Finished investigations will be posted here.");
+        m.put("text", "Linecause is connected. Finished investigations will be posted here.");
         post(url, m);
     }
 
@@ -85,7 +85,7 @@ public class NotificationService {
             }
         }
         ObjectNode m = JsonUtil.obj();
-        m.put("text", "PulseAgent: " + title);
+        m.put("text", "Linecause: " + title);
         ArrayNode blocks = m.putArray("blocks");
         blocks.addObject().put("type", "header").putObject("text").put("type", "plain_text").put("text", JsonUtil.truncate(title, 140));
         blocks.addObject().put("type", "section").putObject("text").put("type", "mrkdwn")

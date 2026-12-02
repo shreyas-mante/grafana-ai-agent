@@ -77,6 +77,6 @@ export function useAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>
 
 export function useDocumentTitle(title: string) {
   useEffect(() => {
-    document.title = title ? `${title} · PulseAgent` : 'PulseAgent: AI incident investigator';
+    document.title = title ? `${title} · Linecause` : 'Linecause: AI incident investigator';
   }, [title]);
 }

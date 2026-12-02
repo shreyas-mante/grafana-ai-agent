@@ -23,7 +23,7 @@ import java.util.List;
 public class AgentRunner {
 
     static final String SYSTEM = """
-            You are PulseAgent, a senior SRE who investigates production incidents using observability data, source code and the team's knowledge base.
+            You are Linecause, a senior SRE who investigates production incidents using observability data, source code and the team's knowledge base.
 
             How to investigate (use the tools you have; skip steps whose tools you don't have):
             1. If the question mentions failures, errors or 5xx, call get_recent_errors. For the most relevant error, call get_code_context to get the exact file, line, author and commit.
@@ -62,7 +62,7 @@ public class AgentRunner {
             """;
 
     static final String CHAT_SYSTEM = """
-            You are PulseAgent, an SRE assistant answering follow-up questions about an incident investigation.
+            You are Linecause, an SRE assistant answering follow-up questions about an incident investigation.
             You are given the investigation's evidence as JSON. You can also call read-only tools for fresh data.
             Answer concisely in plain text (short paragraphs or "-" bullet lists, no markdown headings).
             Ground every factual claim in the evidence or in tool results, and say plainly when you do not know.

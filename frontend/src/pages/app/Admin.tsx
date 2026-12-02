@@ -5,7 +5,7 @@ import { api } from '../../lib/api';
 import { ago } from '../../lib/format';
 import { useApi, useDocumentTitle } from '../../lib/hooks';
 
-/** For the operator of this PulseAgent server: confirm UPI payments and manage workspace plans. */
+/** For the operator of this Linecause server: confirm UPI payments and manage workspace plans. */
 export default function Admin() {
   useDocumentTitle('Admin');
   return (

@@ -72,9 +72,9 @@
     panel.appendChild(msgs);
     panel.appendChild(errBox);
     panel.appendChild(form);
-    panel.appendChild(el('div', 'foot', 'Powered by PulseAgent'));
+    panel.appendChild(el('div', 'foot', 'Powered by Linecause'));
     var fab = el('button', 'fab', '◉');
-    fab.setAttribute('aria-label', 'Open PulseAgent');
+    fab.setAttribute('aria-label', 'Open Linecause');
     wrap.appendChild(panel);
     wrap.appendChild(fab);
     root.appendChild(wrap);

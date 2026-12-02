@@ -14,7 +14,7 @@ const GOOGLE_ERRORS: Record<string, string> = {
   expired: 'The Google sign-in took too long or was interrupted. Please try again.',
   invalid: 'Google sign-in could not be verified. Please try again.',
   unverified: 'Your Google email address is not verified.',
-  invite: 'There is no PulseAgent account for that Google email. Ask a workspace owner for an invite link, then continue with Google from it.',
+  invite: 'There is no Linecause account for that Google email. Ask a workspace owner for an invite link, then continue with Google from it.',
   conflict: 'That email is already linked to a different Google account.',
   noworkspace: "Your account isn't in any workspace. Ask an owner for an invite.",
   unavailable: 'Google sign-in is unavailable right now. Use your email and password instead.',
@@ -101,7 +101,7 @@ export default function Auth({ mode, invite, onDone }: { mode: Mode; invite?: st
   return (
     <div className="auth">
       <aside className="auth-side">
-        <a className="brand brand-light" href={href(routes.home)}><span className="brand-mark"><Icon name="logo" size={18} /></span>PulseAgent</a>
+        <a className="brand brand-light" href={href(routes.home)}><span className="brand-mark"><Icon name="logo" size={18} /></span>Linecause</a>
         <div className="auth-side-copy">
           <h2>Investigate incidents in minutes, not hours.</h2>
           <ul>{POINTS.map((p) => <li key={p.text}><Icon name={p.icon} />{p.text}</li>)}</ul>
@@ -115,7 +115,7 @@ export default function Auth({ mode, invite, onDone }: { mode: Mode; invite?: st
         <div className="auth-card fade-in">
           <h1>{mode === 'login' ? 'Welcome back' : mode === 'join' ? 'Join your team' : 'Create your workspace'}</h1>
           <p className="muted">
-            {mode === 'login' ? 'Sign in to your PulseAgent workspace.'
+            {mode === 'login' ? 'Sign in to your Linecause workspace.'
               : mode === 'join' ? 'You’ve been invited to a workspace. Create an account to accept.'
               : 'Free to start. Bring your own AI key later, or run in offline mode.'}
           </p>

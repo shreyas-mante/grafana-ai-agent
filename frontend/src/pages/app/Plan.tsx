@@ -111,7 +111,7 @@ function UpgradeDialog({ plan, upi, workspace, onClose, onDone }: {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const link = useMemo(() => upi
-    ? `upi://pay?pa=${encodeURIComponent(upi.id)}&pn=${encodeURIComponent(upi.name)}&am=${plan.priceInr}.00&cu=INR&tn=${encodeURIComponent(`PulseAgent ${plan.name} - ${workspace}`.slice(0, 50))}`
+    ? `upi://pay?pa=${encodeURIComponent(upi.id)}&pn=${encodeURIComponent(upi.name)}&am=${plan.priceInr}.00&cu=INR&tn=${encodeURIComponent(`Linecause ${plan.name} - ${workspace}`.slice(0, 50))}`
     : '', [upi, plan, workspace]);
   const qr = useMemo(() => {
     if (!link) return '';
@@ -139,7 +139,7 @@ function UpgradeDialog({ plan, upi, workspace, onClose, onDone }: {
           <div className="stack">
             <h2 id="upgrade-title">Upgrade to {plan.name}</h2>
             {!upi ? (
-              <Alert tone="info">Online payment is being set up. Email <a href="mailto:shreyas.mante@gmail.com?subject=PulseAgent upgrade">shreyas.mante@gmail.com</a> to upgrade now.</Alert>
+              <Alert tone="info">Online payment is being set up. Email <a href="mailto:shreyas.mante@gmail.com?subject=Linecause upgrade">shreyas.mante@gmail.com</a> to upgrade now.</Alert>
             ) : (
               <>
                 <div className="upgrade-amount"><b>₹{plan.priceInr.toLocaleString('en-IN')}</b> for 30 days</div>

@@ -65,20 +65,20 @@ const SNIPPET_CODE: Record<string, string> = {
 # application.yml
 pulseagent:
   enabled: true
-  endpoint: https://your-pulseagent-host
+  endpoint: https://your-linecause-host
   ingest-key: \${PULSEAGENT_INGEST_KEY}
   service: payment-service
   commit-sha: \${GIT_COMMIT}`,
-  'REST API': `curl -X POST https://your-pulseagent-host/api/v1/investigations \\
+  'REST API': `curl -X POST https://your-linecause-host/api/v1/investigations \\
   -H "X-API-Key: $PULSEAGENT_ADMIN_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"question":"Why did p95 latency rise?","service":"checkout","lookbackMinutes":30}'`,
-  'Chat widget': `<script src="https://your-pulseagent-host/widget.js"
+  'Chat widget': `<script src="https://your-linecause-host/widget.js"
         data-key="pa_widget_…"
         data-service="payment-service"
         async></script>`,
   'Grafana alerts': `Contact point → Webhook
-URL:            https://your-pulseagent-host/api/v1/webhooks/grafana
+URL:            https://your-linecause-host/api/v1/webhooks/grafana
 Authorization:  Bearer <ingest key>`,
 };
 
@@ -91,7 +91,7 @@ const SNIPPETS: Snippet[] = [
 
 const FAQ: { q: string; a: string }[] = [
   { q: 'Does it change anything in my systems?', a: 'No. Every investigation tool is read-only. The only way to act is a remediation proposal that a workspace owner approves; it’s then sent to your own automation with an HMAC signature, or opened as a GitHub issue.' },
-  { q: 'Which AI models can I use?', a: 'Bring your own key: Gemini or Groq (both have free tiers), Claude, OpenAI, or a local model through Ollama. Without a key, PulseAgent still runs a deterministic offline investigation.' },
+  { q: 'Which AI models can I use?', a: 'Bring your own key: Gemini or Groq (both have free tiers), Claude, OpenAI, or a local model through Ollama. Without a key, Linecause still runs a deterministic offline investigation.' },
   { q: 'Is my source code sent to the AI?', a: 'Only about 25 lines around the failing frame, after secrets are redacted. Free AI tiers may use prompts to improve their products, so use a paid key or offline mode for confidential code.' },
   { q: 'Can it run for free?', a: 'Yes. It deploys on Render’s free plan with a free Neon Postgres database and Grafana Cloud’s free tier. The deploy guide walks through it in about 30 minutes.' },
   { q: 'What do I need to instrument?', a: 'Nothing new for metrics: it reads the Prometheus you already have. For code-level answers, add the Spring Boot starter (one dependency) or send errors to the REST API.' },
@@ -144,7 +144,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
       <a className="skip-link" href="#main" onClick={go('#main')}>Skip to content</a>
       <header className="l-nav">
         <div className="l-container l-nav-inner">
-          <a className="brand" href={href(routes.home)} aria-label="PulseAgent home"><span className="brand-mark"><Icon name="logo" size={18} /></span>PulseAgent</a>
+          <a className="brand" href={href(routes.home)} aria-label="Linecause home"><span className="brand-mark"><Icon name="logo" size={18} /></span>Linecause</a>
           <nav className={`l-links ${menuOpen ? 'open' : ''}`} aria-label="Main">
             {nav.map(([id, label]) => <a key={id} href={id} onClick={go(id)}>{label}</a>)}
             <div className="l-links-cta">
@@ -168,7 +168,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
             <div className="l-hero-copy">
               <div className="l-eyebrow"><Icon name="sparkles" size={14} />AI incident investigator for Prometheus and Grafana</div>
               <h1>Find the line of code behind <span className="grad-text">every incident.</span></h1>
-              <p className="l-lead">PulseAgent investigates alerts and failing APIs like a senior SRE: it reads your metrics, logs, traces, code and runbooks, then shows the exact commit that caused it and how to fix it.</p>
+              <p className="l-lead">Linecause investigates alerts and failing APIs like a senior SRE: it reads your metrics, logs, traces, code and runbooks, then shows the exact commit that caused it and how to fix it.</p>
               <div className="row-wrap l-hero-cta">
                 <LinkButton href={href(signedIn ? routes.app : routes.signup)} variant="primary" size="lg" iconRight="arrowRight">{signedIn ? 'Open your workspace' : 'Get started free'}</LinkButton>
                 {signedIn
@@ -194,7 +194,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
             <div className="l-section-head">
               <span className="l-kicker">Interactive tour</span>
               <h2>Click through a real incident, from first error to approved fix</h2>
-              <p>Six screens, one minute. Click the pulsing dot on each screen to follow what PulseAgent does.</p>
+              <p>Six screens, one minute. Click the pulsing dot on each screen to follow what Linecause does.</p>
             </div>
             <Tour signedIn={signedIn} onLiveDemo={liveDemo} />
             <div className="l-tour-more">
@@ -221,13 +221,13 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
             <div className="l-section-head">
               <span className="l-kicker">How it works</span>
               <h2>From alert to root cause, without the tab-hopping</h2>
-              <p>Dashboards show symptoms. PulseAgent follows the evidence from the symptom to the change that caused it.</p>
+              <p>Dashboards show symptoms. Linecause follows the evidence from the symptom to the change that caused it.</p>
             </div>
             <ol className="l-steps">
               {STEPS.map((s, i) => (
                 <li key={s.title} className={`l-step ${flipped === i ? 'flipped' : ''}`}>
                   <div className="l-flip" role="button" tabIndex={0} aria-pressed={flipped === i}
-                       aria-label={`${s.title}. Show what PulseAgent does at this step`}
+                       aria-label={`${s.title}. Show what Linecause does at this step`}
                        onClick={() => setFlipped(flipped === i ? null : i)}
                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFlipped(flipped === i ? null : i); } }}>
                     <div className="l-face l-front">
@@ -293,7 +293,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
             <div className="l-section-head">
               <span className="l-kicker">Security</span>
               <h2>Built for production data from day one</h2>
-              <p>PulseAgent reads sensitive telemetry and source code, so it’s built to fail closed.</p>
+              <p>Linecause reads sensitive telemetry and source code, so it’s built to fail closed.</p>
             </div>
             <div className="l-security">
               {SECURITY.map((s) => (
@@ -312,7 +312,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
           <div className="l-container l-contact">
             <div className="l-section-head left">
               <span className="l-kicker">Contact</span>
-              <h2>Talk to the team behind PulseAgent</h2>
+              <h2>Talk to the team behind Linecause</h2>
               <p>Questions, feedback, partnership or enterprise setup: write in and you will hear back directly from the person who builds it.</p>
             </div>
             <div className="l-contact-card">
@@ -328,7 +328,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
                 <li><Icon name="fileCode" size={15} />Engineering, integrations and security</li>
                 <li><Icon name="users" size={15} />Support, onboarding and partnerships</li>
               </ul>
-              <a className="btn btn-primary btn-lg l-contact-mail" href="mailto:shreyas.mante@gmail.com?subject=PulseAgent">
+              <a className="btn btn-primary btn-lg l-contact-mail" href="mailto:shreyas.mante@gmail.com?subject=Linecause">
                 <Icon name="mail" />shreyas.mante@gmail.com
               </a>
             </div>
@@ -350,20 +350,20 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
       <footer className="l-footer">
         <div className="l-container l-footer-inner">
           <div className="stack-sm">
-            <a className="brand" href={href(routes.home)}><span className="brand-mark"><Icon name="logo" size={18} /></span>PulseAgent</a>
+            <a className="brand" href={href(routes.home)}><span className="brand-mark"><Icon name="logo" size={18} /></span>Linecause</a>
             <p className="muted small">AI incident investigation for teams running Prometheus and Grafana.</p>
           </div>
           <nav className="l-footer-links" aria-label="Footer">
             <div><h4>Product</h4><a href="#features" onClick={go('#features')}>Features</a><a href="#how" onClick={go('#how')}>How it works</a><a href="#security" onClick={go('#security')}>Security</a></div>
             <div><h4>Developers</h4><a href="#developers" onClick={go('#developers')}>Integrations</a><a href="#faq" onClick={go('#faq')}>FAQ</a></div>
-            <div><h4>Company</h4><a href="#contact" onClick={go('#contact')}>Contact</a><a href="mailto:shreyas.mante@gmail.com?subject=PulseAgent">Email us</a></div>
+            <div><h4>Company</h4><a href="#contact" onClick={go('#contact')}>Contact</a><a href="mailto:shreyas.mante@gmail.com?subject=Linecause">Email us</a></div>
             <div><h4>Legal</h4><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Service</a></div>
             <div><h4>Account</h4><a href={href(routes.login)}>Sign in</a><a href={href(routes.signup)}>Create account</a></div>
           </nav>
         </div>
         <div className="l-container l-footer-bottom muted small">
-          <span>© {new Date().getFullYear()} PulseAgent · Built by Shreyas Mante</span>
-          <span>Grafana, Prometheus, Loki and Tempo are trademarks of their respective owners. PulseAgent is not affiliated with Grafana Labs.</span>
+          <span>© {new Date().getFullYear()} Linecause · Built by Shreyas Mante</span>
+          <span>Grafana, Prometheus, Loki and Tempo are trademarks of their respective owners. Linecause is not affiliated with Grafana Labs.</span>
         </div>
       </footer>
     </div>

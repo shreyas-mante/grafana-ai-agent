@@ -11,14 +11,14 @@ export default function Faq({ items }: { items: { q: string; a: string }[] }) {
           <div className="l-section-head left">
             <span className="l-kicker">FAQ</span>
             <h2>Questions, answered</h2>
-            <p>Everything teams ask before they connect PulseAgent to production.</p>
+            <p>Everything teams ask before they connect Linecause to production.</p>
           </div>
           <div className="l-faq-help">
             <div className="l-faq-help-icon"><Icon name="message" size={18} /></div>
             <div>
               <h3>Still have a question?</h3>
               <p>Write to the developer directly. Replies usually within a day.</p>
-              <a className="btn btn-sm btn-primary" href="mailto:shreyas.mante@gmail.com?subject=PulseAgent question"><Icon name="mail" size={14} />Email us</a>
+              <a className="btn btn-sm btn-primary" href="mailto:shreyas.mante@gmail.com?subject=Linecause question"><Icon name="mail" size={14} />Email us</a>
             </div>
           </div>
         </div>

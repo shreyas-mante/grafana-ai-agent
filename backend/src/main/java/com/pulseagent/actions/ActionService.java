@@ -94,7 +94,7 @@ public class ActionService {
             if (repo == null || token == null) throw new IllegalStateException("Set the GitHub repository and issues write token first");
             ObjectNode body = JsonUtil.obj();
             body.put("title", JsonUtil.truncate(title, 250));
-            body.put("body", "**Opened by PulseAgent after approval by " + approver + "**\n\n" + JsonUtil.truncate(reason, 3000)
+            body.put("body", "**Opened by Linecause after approval by " + approver + "**\n\n" + JsonUtil.truncate(reason, 3000)
                     + "\n\n```\n" + JsonUtil.truncate(payload.path("details").asText(""), 4000) + "\n```\n\nInvestigation: "
                     + publicUrl + "/#/app/inv/" + invId);
             JsonNode res = HttpClients.build("https://api.github.com", null, token, 20).post()

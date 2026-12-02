@@ -39,7 +39,7 @@ export default function Errors() {
 
   return (
     <div className="page fade-in">
-      <PageHeader title="Errors" description="Exceptions your applications report through the PulseAgent SDK, grouped by type and code location." />
+      <PageHeader title="Errors" description="Exceptions your applications report through the Linecause SDK, grouped by type and code location." />
       {error && <Alert tone="bad">{error}</Alert>}
       <Card>
         <div className="card-header" style={{ flexWrap: 'wrap' }}>
