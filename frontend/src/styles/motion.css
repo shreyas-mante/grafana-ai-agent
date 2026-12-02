@@ -157,3 +157,63 @@ a.card:hover, .card.hoverable:hover, .grid-4 > .card:hover { transform: translat
   .l-orb { width: 420px; height: 420px; } .l-orb.o3, .l-sparks { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .l-sparks { display: none; } }
+
+/* ---------- Landing: flip cards (How it works) ---------- */
+.l-steps .l-step { background: none; border: 0; padding: 0; box-shadow: none; perspective: 1100px; }
+.l-steps .l-step:hover { box-shadow: none; }
+.l-flip { position: relative; display: grid; height: 100%; transform-style: preserve-3d; transition: transform 0.75s var(--ease-out); cursor: pointer; border-radius: 16px; outline: none; }
+.l-flip:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); }
+.l-face { grid-area: 1 / 1; position: relative; padding: 22px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-sm);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: border-color 0.3s, box-shadow 0.35s var(--ease-out); }
+.l-step:hover .l-face { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); box-shadow: var(--shadow-lg); }
+.l-back { transform: rotateY(180deg); display: flex; flex-direction: column; gap: 14px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), var(--surface) 60%); }
+.l-step.flipped .l-flip { transform: rotateY(180deg); }
+@media (hover: hover) and (pointer: fine) { .l-step:hover .l-flip { transform: rotateY(180deg); } }
+.l-flip-hint { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 12.5px; font-weight: 600; color: var(--accent-text); opacity: 0.8; }
+.l-flip-hint svg { transition: transform 0.6s var(--ease-out); }
+.l-step:hover .l-flip-hint svg { transform: rotate(180deg); }
+.l-back-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; color: var(--text); }
+.l-back-head .l-step-num { position: static; margin-left: auto; }
+.l-back-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); animation: pulseRing 1.8s ease-out infinite; }
+.l-term { flex: 1; display: flex; flex-direction: column; gap: 7px; padding: 14px; border-radius: 11px; background: color-mix(in srgb, var(--bg) 85%, transparent); border: 1px solid var(--border);
+  font-family: var(--mono); font-size: 12px; line-height: 1.45; }
+.l-term-line { display: flex; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; opacity: 0; transform: translateX(-8px); transition: opacity 0.35s, transform 0.35s var(--ease-out); }
+.l-term-line span:nth-child(2) { color: var(--muted); flex: none; }
+.l-term-line.bad { color: var(--bad); } .l-term-line.ok { color: var(--ok); } .l-term-line.accent { color: var(--accent-text); } .l-term-line.muted { color: var(--muted); }
+.l-step.flipped .l-term-line { opacity: 1; transform: none; transition-delay: calc(0.35s + var(--j) * 0.16s); }
+@media (hover: hover) and (pointer: fine) { .l-step:hover .l-term-line { opacity: 1; transform: none; transition-delay: calc(0.35s + var(--j) * 0.16s); } }
+
+/* ---------- Landing: 3D tilt + glare (marketing/effects.ts useTilt) ---------- */
+.tilt { transform-style: preserve-3d; }
+.tilt::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.4s;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.09), transparent 45%); }
+.tilt.tilting::after { opacity: 1; }
+.tilt.tilt-out::after { opacity: 0; }
+.landing .tilt.tilting { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, -4px)); transition: transform 0.12s linear, box-shadow 0.35s, border-color 0.2s; will-change: transform; }
+.landing .tilt.tilt-out { transition: transform 0.55s var(--ease-out), box-shadow 0.35s, border-color 0.2s; }
+.landing .l-price.popular.tilt { --lift: -10px; }
+.l-sec-item.tilt, .l-price.tilt { position: relative; }
+
+/* ---------- Landing: cursor spotlight on the Features grid borders ---------- */
+.l-features { --sx: -9999px; --sy: -9999px;
+  background: radial-gradient(380px circle at var(--sx) var(--sy), color-mix(in srgb, var(--accent) 75%, transparent), transparent 70%), var(--border); }
+.l-feature { position: relative; }
+.l-feature::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  background: radial-gradient(260px circle at 50% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%); }
+.l-feature:hover::before { opacity: 1; }
+
+/* ---------- Landing: integrations marquee ---------- */
+.l-marquee { display: flex; overflow: hidden; gap: 8px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.l-strip .l-marquee ul { flex: none; flex-wrap: nowrap; justify-content: flex-start; padding: 4px 0; animation: marquee 38s linear infinite; }
+.l-marquee:hover ul { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(calc(-100% - 8px)); } }
+@media (prefers-reduced-motion: reduce) {
+  .l-marquee { -webkit-mask-image: none; mask-image: none; }
+  .l-strip .l-marquee ul { flex-wrap: wrap; justify-content: center; flex: 1; }
+  .l-marquee ul[aria-hidden] { display: none; }
+}
+
+/* Section label decode (useScramble): keep width steady while characters change */
+.l-kicker { font-variant-numeric: tabular-nums; }

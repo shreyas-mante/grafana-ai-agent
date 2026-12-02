@@ -8,6 +8,7 @@ import DemoVideo from './DemoVideo';
 import Pricing from './Pricing';
 import Ambient from './Ambient';
 import { useReveal } from '../lib/reveal';
+import { useScramble, useSpotlight, useTilt } from './effects';
 
 const FEATURES: { icon: IconName; title: string; body: string }[] = [
   { icon: 'fileCode', title: 'Exact line, author and commit', body: 'Stack traces are mapped to the file and line at the deployed commit, with git blame, the linked pull request, and the newest change near the failure.' },
@@ -20,11 +21,16 @@ const FEATURES: { icon: IconName; title: string; body: string }[] = [
   { icon: 'globe', title: 'Embed it anywhere', body: 'A REST API, a Spring Boot SDK, and a one-line chat widget for your internal tools, each with its own least-privilege key.' },
 ];
 
-const STEPS: { icon: IconName; title: string; body: string }[] = [
-  { icon: 'bell', title: 'Something breaks', body: 'An alert fires, an exception is reported, or someone asks “why is checkout slow?”' },
-  { icon: 'search', title: 'Evidence is gathered', body: 'Metrics, logs, traces, recent commits, the service map and your runbooks, in parallel and read-only.' },
-  { icon: 'target', title: 'The cause is pinpointed', body: 'Signals are correlated against the baseline and the failing code path is traced to the commit that changed it.' },
-  { icon: 'checkCircle', title: 'You decide what to do', body: 'Review the report, ask follow-ups, and approve a fix. Nothing changes without a human.' },
+type Line = [tone: 'bad' | 'ok' | 'accent' | 'muted', text: string];
+const STEPS: { icon: IconName; title: string; body: string; back: string; lines: Line[] }[] = [
+  { icon: 'bell', title: 'Something breaks', body: 'An alert fires, an exception is reported, or someone asks “why is checkout slow?”',
+    back: 'Trigger received', lines: [['bad', '▲ ALERT checkout p95 > 1.5s'], ['bad', '✕ PaymentTimeoutException ×212'], ['muted', '→ investigation inv_7f3a started']] },
+  { icon: 'search', title: 'Evidence is gathered', body: 'Metrics, logs, traces, recent commits, the service map and your runbooks, in parallel and read-only.',
+    back: 'Tools running in parallel', lines: [['ok', '✓ query_prometheus|240ms'], ['ok', '✓ query_loki|310ms'], ['ok', '✓ get_recent_commits|180ms'], ['ok', '✓ search_runbooks|95ms']] },
+  { icon: 'target', title: 'The cause is pinpointed', body: 'Signals are correlated against the baseline and the failing code path is traced to the commit that changed it.',
+    back: 'Root cause', lines: [['accent', 'PaymentService.java:18'], ['muted', 'pool held during gateway call'], ['ok', 'commit 5aef153 · 92% confident']] },
+  { icon: 'checkCircle', title: 'You decide what to do', body: 'Review the report, ask follow-ups, and approve a fix. Nothing changes without a human.',
+    back: 'Waiting for you', lines: [['accent', 'Proposed: roll back 5aef153'], ['ok', '[ Approve ]   [ Reject ]'], ['muted', 'signed webhook → your CI']] },
 ];
 
 const INTEGRATIONS = ['Prometheus', 'Grafana', 'Loki', 'Tempo', 'GitHub', 'Slack', 'Spring Boot', 'Gemini', 'Claude', 'OpenAI', 'Groq', 'Ollama', 'PostgreSQL'];
@@ -84,8 +90,12 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
   useDocumentTitle('');
   const [snippet, setSnippet] = useState('Spring Boot SDK');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [flipped, setFlipped] = useState<number | null>(null);
+  useTilt('.l-price, .l-sec-item, .l-contact-card');
+  useSpotlight('.l-features');
+  useScramble('.l-kicker');
   const nav = [['#demo', 'Demo'], ['#features', 'Features'], ['#how', 'How it works'], ['#developers', 'Developers'], ['#pricing', 'Pricing'], ['#security', 'Security'], ['#faq', 'FAQ'], ['#contact', 'Contact']];
-  useReveal('.l-video, .l-price, .l-section-head, .l-step, .l-feature, .l-sec-item, .l-faq-item, .l-dev-code, .l-contact-card, .l-cta-inner, .l-strip p, .l-strip ul');
+  useReveal('.l-video, .l-price, .l-section-head, .l-step, .l-feature, .l-sec-item, .l-faq-item, .l-dev-code, .l-contact-card, .l-cta-inner, .l-strip p, .l-marquee');
 
   // Deep links such as /#contact scroll to that section.
   useEffect(() => {
@@ -194,7 +204,10 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
         <section className="l-strip" aria-label="Works with">
           <div className="l-container">
             <p>Works with the tools you already run</p>
-            <ul>{INTEGRATIONS.map((i) => <li key={i}>{i}</li>)}</ul>
+            <div className="l-marquee">
+              <ul>{INTEGRATIONS.map((i) => <li key={i}>{i}</li>)}</ul>
+              <ul aria-hidden="true">{INTEGRATIONS.map((i) => <li key={i}>{i}</li>)}</ul>
+            </div>
           </div>
         </section>
 
@@ -207,11 +220,25 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
             </div>
             <ol className="l-steps">
               {STEPS.map((s, i) => (
-                <li key={s.title} className="l-step">
-                  <div className="l-step-num">{i + 1}</div>
-                  <div className="l-step-icon"><Icon name={s.icon} /></div>
-                  <h3>{s.title}</h3>
-                  <p>{s.body}</p>
+                <li key={s.title} className={`l-step ${flipped === i ? 'flipped' : ''}`}>
+                  <div className="l-flip" role="button" tabIndex={0} aria-pressed={flipped === i}
+                       aria-label={`${s.title}. Show what PulseAgent does at this step`}
+                       onClick={() => setFlipped(flipped === i ? null : i)}
+                       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFlipped(flipped === i ? null : i); } }}>
+                    <div className="l-face l-front">
+                      <div className="l-step-num">{i + 1}</div>
+                      <div className="l-step-icon"><Icon name={s.icon} /></div>
+                      <h3>{s.title}</h3>
+                      <p>{s.body}</p>
+                      <span className="l-flip-hint"><Icon name="refresh" size={13} />See it run</span>
+                    </div>
+                    <div className="l-face l-back" aria-hidden={flipped !== i}>
+                      <div className="l-back-head"><span className="l-back-dot" />{s.back}<span className="l-step-num">{i + 1}</span></div>
+                      <div className="l-term">
+                        {s.lines.map(([tone, text], j) => <div key={j} className={`l-term-line ${tone}`} style={{ '--j': j } as React.CSSProperties}>{text.split('|').map((t, k) => <span key={k}>{t}</span>)}</div>)}
+                      </div>
+                    </div>
+                  </div>
                 </li>
               ))}
             </ol>
