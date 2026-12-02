@@ -1,0 +1,149 @@
+/* ==========================================================================
+   Interactive product tour (marketing/Tour.tsx)
+   ========================================================================== */
+.tour { display: grid; grid-template-columns: minmax(0, 270px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.tour-rail { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 90px; }
+.tour-rail-item { width: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid transparent;
+  background: none; color: var(--text-2); cursor: pointer; font: inherit; transition: background 0.3s, border-color 0.3s, color 0.3s; }
+.tour-rail-item:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--text); }
+.tour-rail-item.active { background: var(--surface); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); color: var(--text); box-shadow: 0 16px 40px -28px color-mix(in srgb, var(--accent) 80%, transparent); }
+.tour-rail-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); transition: all 0.3s; }
+.tour-rail-item.active .tour-rail-num { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tour-rail-item.seen .tour-rail-num { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
+.tour-rail-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tour-rail-text b { font-size: 14px; font-weight: 600; }
+.tour-rail-text em { font-style: normal; font-size: 13px; line-height: 1.5; color: var(--text-2); animation: riseIn 0.4s var(--ease-out) both; }
+
+.tour-main { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.tour-stage { border-radius: 16px; border: 1px solid var(--border); background: var(--surface); overflow: hidden; outline: none;
+  box-shadow: var(--shadow-lg), 0 40px 100px -50px color-mix(in srgb, var(--accent) 70%, transparent); }
+.tour-stage:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); }
+.tour-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.tour-bar > span { width: 10px; height: 10px; border-radius: 50%; background: var(--border-strong); }
+.tour-url { margin-left: 12px; display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); padding: 3px 10px; border-radius: 6px; font-family: var(--mono); min-width: 0; overflow: hidden; white-space: nowrap; }
+.tour-url-text { animation: riseIn 0.35s var(--ease-out) both; overflow: hidden; text-overflow: ellipsis; }
+.tour-viewport { position: relative; height: 430px; overflow: hidden; background: var(--bg); }
+.tour-screen { position: absolute; inset: 0; padding: 22px 24px; animation: tourIn 0.6s var(--ease-out) both, tourPush 1.2s 0.7s var(--ease-out) both; }
+@keyframes tourIn { from { opacity: 0; transform: translateX(26px) scale(0.98); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes tourPush { from { transform: scale(1); } to { transform: scale(1.03); } }
+
+/* Hotspot + tooltip */
+.tour-hot { position: absolute; z-index: 3; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  background: color-mix(in srgb, var(--accent) 35%, transparent); animation: popIn 0.4s 0.9s var(--ease-spring) both; }
+.tour-hot span { position: absolute; inset: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px #fff; }
+.tour-hot::before, .tour-hot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); animation: hotRing 1.8s 1.2s ease-out infinite; }
+.tour-hot::after { animation-delay: 2.1s; }
+.tour-hot:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@keyframes hotRing { from { transform: scale(1); opacity: 0.9; } to { transform: scale(2.6); opacity: 0; } }
+.tour-tip { position: absolute; z-index: 4; width: 280px; padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.6); animation: tipIn 0.45s 1.1s var(--ease-out) both; }
+.tour-tip p { font-size: 13.5px; line-height: 1.55; color: var(--text); margin: 4px 0 12px; }
+.tour-tip-step { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); }
+.tour-tip.tip-bottom { transform: translate(-50%, 26px); }
+.tour-tip.tip-top { transform: translate(-50%, calc(-100% - 26px)); }
+.tour-tip.tip-right { transform: translate(26px, -50%); }
+.tour-tip.tip-left { transform: translate(calc(-100% - 26px), -50%); }
+@keyframes tipIn { from { opacity: 0; } to { opacity: 1; } }
+
+.tour-done { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(3px); animation: fadeIn 0.4s both; }
+.tour-done-card { text-align: center; max-width: 400px; padding: 28px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-lg); animation: popIn 0.5s var(--ease-spring) both; }
+.tour-done-icon { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--ok-bg); color: var(--ok); margin-bottom: 12px; }
+.tour-done-card h3 { font-size: 20px; margin-bottom: 6px; }
+.tour-done-card p { color: var(--text-2); font-size: 14.5px; line-height: 1.6; margin-bottom: 18px; }
+.tour-done-actions { justify-content: center; }
+
+.tour-controls { display: flex; align-items: center; gap: 12px; }
+.tour-progress { flex: 1; height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.tour-progress span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.5s var(--ease-out); }
+.tour-mobile-caption { display: none; }
+
+/* Screen building blocks (ts = tour screen) */
+.ts { display: flex; flex-direction: column; gap: 14px; font-size: 13px; }
+.ts-in { animation: riseIn 0.5s var(--ease-out) both; animation-delay: calc(var(--d, 0) * 0.12s + 0.2s); }
+.ts-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ts-head h4 { font-size: 16px; font-weight: 650; margin-right: auto; display: flex; align-items: center; gap: 6px; }
+.ts-sub { color: var(--muted); font-size: 12.5px; margin-top: -6px; }
+.ts-chip { font-size: 11.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-2); background: var(--surface); }
+.ts-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+.ts-badge.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.ts-badge.ok { color: var(--ok); border-color: var(--ok-border); background: var(--ok-bg); }
+.ts-badge.info { color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-bg); }
+.ts-grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ts-grow small, .ts-blame small, .ts-action small { color: var(--muted); font-size: 11.5px; }
+.ts-table { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.ts-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.ts-row:last-child { border-bottom: 0; }
+.ts-row-hot { background: color-mix(in srgb, var(--bad) 7%, var(--surface)); box-shadow: inset 3px 0 0 var(--bad); }
+.ts-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.ts-dot.bad { background: var(--bad); animation: pulseRing 1.6s infinite; } .ts-dot.warn { background: var(--warn, #f59e0b); }
+.ts-count { font-weight: 700; font-variant-numeric: tabular-nums; width: 48px; text-align: right; }
+.tour-spark { width: 90px; height: 26px; flex: none; overflow: visible; }
+.tour-spark path { fill: none; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-dasharray: 400; stroke-dashoffset: 400; animation: draw 1.2s 0.5s var(--ease-out) forwards; }
+.tour-spark.bad path { stroke: var(--bad); } .tour-spark.ok path { stroke: var(--ok); } .tour-spark.muted path { stroke: var(--muted); }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.ts-toast { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border-radius: 10px; background: var(--accent-bg); color: var(--accent-text); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); font-weight: 600; font-size: 12.5px; }
+.ts-steps { display: flex; flex-direction: column; gap: 6px; }
+.ts-step { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border); }
+.ts-step code { font-family: var(--mono); font-size: 11.5px; color: var(--accent-text); min-width: 150px; }
+.ts-step .ts-grow { font-size: 12.5px; color: var(--text-2); }
+.ts-step small { color: var(--faint); font-family: var(--mono); font-size: 11px; }
+.ts-step-ic { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--ok-bg); color: var(--ok); flex: none; }
+.ts-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ts-chart, .ts-recover { padding: 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.ts-chart .tour-spark, .ts-recover .tour-spark { width: 100%; height: 54px; }
+.ts-chart-top { display: flex; justify-content: space-between; align-items: baseline; color: var(--text-2); font-size: 12.5px; }
+.ts-chart-top b { font-size: 18px; letter-spacing: -0.02em; } .ts-chart-top b.bad { color: var(--bad); } .ts-chart-top b.ok { color: var(--ok); } .ts-chart-top b.muted { color: var(--text); }
+.ts-chart small { color: var(--muted); font-size: 11.5px; }
+.ts-code { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--code-bg); font-family: var(--mono); font-size: 12.5px; padding: 6px 0; }
+.ts-cl { padding: 3px 14px; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.ts-cl span { display: inline-block; width: 30px; color: var(--faint); }
+.ts-cl.hot { background: color-mix(in srgb, var(--bad) 20%, transparent); box-shadow: inset 3px 0 0 var(--bad); }
+.ts-cl.chg { background: color-mix(in srgb, #f59e0b 14%, transparent); }
+.ts-blame, .ts-cause { display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); align-items: flex-start; }
+.ts-blame > div { display: flex; flex-direction: column; gap: 3px; }
+.ts-blame svg, .ts-cause svg { color: var(--accent-text); flex: none; margin-top: 2px; }
+.ts-cause { background: var(--accent-bg); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.ts-cause p { line-height: 1.55; }
+.ts-diff { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--code-bg); font-family: var(--mono); font-size: 12px; }
+.ts-diff > div { padding: 3px 14px; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.ts-diff-head { font-family: var(--font, inherit); color: var(--muted); border-bottom: 1px solid var(--border); padding: 8px 14px !important; background: var(--surface); }
+.ts-diff .add { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+.ts-diff .del { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+.ts-links { display: flex; gap: 8px; flex-wrap: wrap; }
+.ts-links span { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; padding: 4px 9px; border-radius: 7px; background: var(--surface); border: 1px solid var(--border); color: var(--text-2); }
+.ts-action { padding: 16px; border-radius: 14px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); display: flex; flex-direction: column; gap: 12px; transition: border-color 0.4s; }
+.ts-action.approved { border-color: var(--ok-border); }
+.ts-action-top { display: flex; gap: 12px; align-items: flex-start; }
+.ts-action-ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-bg); color: var(--accent-text); flex: none; }
+.ts-action .ts-sub { margin: 0; }
+.ts-action-btns { display: flex; gap: 8px; justify-content: flex-end; }
+.ts-btn { padding: 7px 16px; border-radius: 9px; border: 1px solid var(--border); font-weight: 600; font-size: 12.5px; }
+.ts-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ts-approved { display: flex; align-items: center; gap: 8px; color: var(--ok); font-weight: 600; animation: popIn 0.45s var(--ease-spring) both; }
+
+/* Section around the tour */
+.l-tour-more { display: flex; justify-content: center; align-items: center; gap: 10px 18px; flex-wrap: wrap; margin-top: 26px; color: var(--muted); font-size: 14px; }
+.l-tour-video { margin-top: 22px; animation: riseIn 0.5s var(--ease-out) both; }
+
+@media (max-width: 980px) {
+  .tour { grid-template-columns: minmax(0, 1fr); }
+  .tour-rail { position: static; flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 4px; }
+  .tour-rail li { flex: none; }
+  .tour-rail-item { padding: 8px 12px; }
+  .tour-rail-text em { display: none; }
+}
+@media (max-width: 700px) {
+  .tour-viewport { height: 400px; }
+  .tour-screen { padding: 14px; transform-origin: 50% 30% !important; }
+  .tour-tip { display: none; }
+  .tour-mobile-caption { display: block; font-size: 14px; line-height: 1.6; color: var(--text-2); padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+  .tour-mobile-caption b { color: var(--text); }
+  .tour-rail-text b { font-size: 13px; white-space: nowrap; }
+  .ts-charts { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ts-chart:nth-child(n+3) { display: none; }
+  .ts-row .tour-spark, .ts-step small, .ts-row .ts-badge { display: none; }
+  .ts-step code { min-width: 0; }
+  .ts-step .ts-grow { display: none; }
+  .ts-cl, .ts-diff > div { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .tour-screen { animation: none; } .tour-spark path { stroke-dashoffset: 0; } }

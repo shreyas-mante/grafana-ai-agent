@@ -19,7 +19,13 @@ export default function AppShell({ me, meta, active, pendingActions, children, o
     ...(me.platformAdmin ? [{ id: 'admin', path: routes.admin, label: 'Admin', icon: 'shield' as IconName, badge: 0 }] : []),
   ];
 
-  const health: { label: string; on: boolean; detail: string }[] = meta ? [
+  const health: { label: string; on: boolean; detail: string }[] = me.demo ? [
+    { label: 'AI', on: true, detail: 'Gemini (sample)' },
+    { label: 'Metrics', on: true, detail: 'Prometheus (sample)' },
+    { label: 'Code', on: true, detail: 'GitHub (sample)' },
+    { label: 'Logs', on: false, detail: 'Off' },
+    { label: 'Traces', on: false, detail: 'Off' },
+  ] : meta ? [
     { label: 'AI', on: meta.aiMode === 'ai', detail: meta.aiMode !== 'ai' ? 'Offline mode' : (meta.model || '').startsWith('built-in') ? 'Built-in AI' : (meta.model || 'connected') },
     { label: 'Metrics', on: !!meta.prometheusHost, detail: meta.prometheusHost || 'Not connected' },
     { label: 'Code', on: meta.codeProvider !== 'none', detail: meta.codeProvider === 'none' ? 'Not connected' : meta.codeProvider },
@@ -88,7 +94,16 @@ export default function AppShell({ me, meta, active, pendingActions, children, o
           </div>
         </div>
       </aside>
-      <main id="app-main" className="main" tabIndex={-1}>{children}</main>
+      <main id="app-main" className="main" tabIndex={-1}>
+        {me.demo && (
+          <div className="demo-banner" role="status">
+            <Icon name="eye" size={16} />
+            <span><b>You’re exploring a read-only demo</b> with sample data from a real incident. Nothing you click here changes anything.</span>
+            <a className="btn btn-sm btn-primary" href={href(routes.signup)} onClick={(e) => { e.preventDefault(); onSignOut(); window.setTimeout(() => { window.location.hash = routes.signup; }, 50); }}>Create your free workspace</a>
+          </div>
+        )}
+        {children}
+      </main>
     </div>
   );
 }

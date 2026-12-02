@@ -54,6 +54,9 @@ logging:
     org.springframework.security: WARN
 
 app:
+  # Public read-only demo workspace ("Try the live demo"), rebuilt at startup.
+  demo:
+    enabled: ${APP_DEMO:true}
   billing:
     # Platform admins (comma-separated emails) approve UPI payments and manage plans.
     admins: ${APP_PLATFORM_ADMINS:}

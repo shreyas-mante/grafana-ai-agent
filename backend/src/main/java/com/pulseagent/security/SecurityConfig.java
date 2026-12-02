@@ -55,7 +55,7 @@ public class SecurityConfig {
                 .addHeaderWriter((req, res) -> res.setHeader("Cross-Origin-Resource-Policy",
                         req.getRequestURI().equals("/widget.js") || req.getRequestURI().startsWith("/api/widget/") ? "cross-origin" : "same-origin")))
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/api/auth/login", "/api/auth/signup", "/api/auth/logout", "/api/auth/config",
+                .requestMatchers("/api/auth/login", "/api/auth/signup", "/api/auth/logout", "/api/auth/config", "/api/auth/demo",
                         "/api/auth/google/start", "/api/auth/google/callback",
                         "/api/health", "/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/errors", "/api/v1/webhooks/grafana").hasAnyRole("INGEST", "MEMBER")

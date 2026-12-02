@@ -8,6 +8,8 @@ export interface Me {
   hasPassword?: boolean;
   plan?: 'free' | 'pro' | 'team';
   platformAdmin?: boolean;
+  /** Signed in to the public read-only demo workspace. */
+  demo?: boolean;
   workspaces: { id: string; name: string; role: string }[];
 }
 

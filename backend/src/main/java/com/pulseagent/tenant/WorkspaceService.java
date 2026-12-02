@@ -63,7 +63,8 @@ public class WorkspaceService {
         return create("ws_" + Crypto.randomToken(9).replaceAll("[^A-Za-z0-9]", "x").toLowerCase(Locale.ROOT), name, createdBy);
     }
 
-    private String create(String id, String name, String createdBy) {
+    /** Creates a workspace with a fixed id (bootstrap and the public demo), seeded with the starter knowledge base. */
+    public String create(String id, String name, String createdBy) {
         db.update("insert into workspaces(id, name, created_at) values (?,?,?)", id, name, Timestamp.from(Instant.now()));
         seedKnowledge(id);
         audit.log(id, createdBy, "workspace.created", name);

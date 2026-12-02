@@ -49,8 +49,10 @@ function Root() {
   useEffect(() => {
     loadMe();
     const onUnauth = () => setMe(null);
+    const onSession = () => { loadMe(); };
     window.addEventListener('pa-unauthorized', onUnauth);
-    return () => window.removeEventListener('pa-unauthorized', onUnauth);
+    window.addEventListener('pa-session-changed', onSession);
+    return () => { window.removeEventListener('pa-unauthorized', onUnauth); window.removeEventListener('pa-session-changed', onSession); };
   }, [loadMe]);
 
   useEffect(() => {

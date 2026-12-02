@@ -3,6 +3,7 @@ package com.pulseagent.api;
 import com.pulseagent.config.AppProperties;
 import com.pulseagent.security.AuthFilter;
 import com.pulseagent.security.SessionTokenService;
+import com.pulseagent.demo.DemoService;
 import com.pulseagent.tenant.Actor;
 import com.pulseagent.tenant.ApiKeyService;
 import com.pulseagent.tenant.AuditService;
@@ -54,6 +55,12 @@ public class AuthController {
     private final GoogleAuthController google;
     private com.pulseagent.billing.BillingService billing;
     private com.pulseagent.billing.UsageService usage;
+    private DemoService demo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setDemo(DemoService demo) {
+        this.demo = demo;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     void setBilling(com.pulseagent.billing.BillingService billing, com.pulseagent.billing.UsageService usage) {
@@ -140,6 +147,14 @@ public class AuthController {
         return session(Map.of("kind", "user", "sub", a.id(), "ws", req.workspaceId(), "name", a.display()));
     }
 
+    /** Starts a read-only session in the public demo workspace (no account needed). */
+    @PostMapping("/demo")
+    public ResponseEntity<?> demo() {
+        if (demo == null || !demo.enabled()) return ResponseEntity.status(404).body(Map.of("error", "The demo is not available on this server."));
+        String token = sessions.issue(Map.of("kind", "demo", "sub", "demo", "ws", DemoService.WORKSPACE, "name", "Demo visitor"));
+        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie(token, Duration.ofHours(2)).toString()).body(Map.of("ok", true));
+    }
+
     @PostMapping("/logout")
     public ResponseEntity<?> logout(HttpServletRequest req) {
         Cookie[] cookies = req.getCookies();
@@ -155,10 +170,12 @@ public class AuthController {
         m.put("role", a.role().name());
         m.put("workspaceId", a.workspaceId());
         m.put("workspaceName", workspaces.name(a.workspaceId()));
-        m.put("hasPassword", !a.id().startsWith("key:") && users.hasPassword(a.id()));
+        boolean isDemo = "demo".equals(a.via());
+        m.put("demo", isDemo);
+        m.put("hasPassword", !isDemo && !a.id().startsWith("key:") && users.hasPassword(a.id()));
         m.put("plan", usage.plan(a.workspaceId()).id());
-        m.put("platformAdmin", !a.id().startsWith("key:") && billing.isAdmin(users.email(a.id()).orElse(null)));
-        m.put("workspaces", a.id().startsWith("key:") ? List.of(Map.of("id", a.workspaceId(), "name", String.valueOf(workspaces.name(a.workspaceId())), "role", a.role().name()))
+        m.put("platformAdmin", !isDemo && !a.id().startsWith("key:") && billing.isAdmin(users.email(a.id()).orElse(null)));
+        m.put("workspaces", a.id().startsWith("key:") || isDemo ? List.of(Map.of("id", a.workspaceId(), "name", String.valueOf(workspaces.name(a.workspaceId())), "role", a.role().name()))
                 : workspaces.forUser(a.id()));
         return m;
     }

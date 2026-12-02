@@ -255,3 +255,11 @@ textarea.json-editor { font-family: var(--mono); font-size: 12.5px; min-height: 
 .upi-app-btn { align-self: flex-start; }
 @media (hover: hover) and (pointer: fine) { .upi-app-btn { display: none; } }
 .select-sm { height: 30px; padding: 0 28px 0 8px; font-size: 12.5px; width: auto; }
+
+/* Public demo workspace banner */
+.demo-banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 24px 0; padding: 12px 16px; border-radius: 12px;
+  background: linear-gradient(100deg, var(--accent-bg), color-mix(in srgb, var(--accent-2) 12%, var(--surface))); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); font-size: 14px; }
+.demo-banner > svg { color: var(--accent-text); flex: none; }
+.demo-banner > span { flex: 1; min-width: 220px; color: var(--text-2); }
+.demo-banner b { color: var(--text); }
+@media (max-width: 600px) { .demo-banner { margin: 12px 12px 0; } .demo-banner .btn { width: 100%; } }

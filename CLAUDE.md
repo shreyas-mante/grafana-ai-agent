@@ -25,7 +25,7 @@ scripts/dev.sh
 # Break / fix the demo app
 scripts/chaos.sh on
 scripts/chaos.sh off
-# Backend build + all tests (19)
+# Backend build + all tests
 mvn -q -B verify
 # Frontend: type-check + build into backend/src/main/resources/static
 cd frontend && npm run build
@@ -39,6 +39,7 @@ After `mvn package/verify`, restart the running local backend: the jar was repla
 
 - **Secrets:** never read, print or commit `.env.local` / `.env.production` or any token. Check key names or lengths only. Load secrets from the env file inside a subshell and pass them to commands without echoing.
 - **Security model is load-bearing:** every query is scoped by `workspace_id`; API keys are stored as SHA-256 hashes with scopes `admin|ingest|widget`; workspace secrets are AES-256-GCM encrypted; outbound URLs go through the SSRF guard (`OutboundGuard`); agent tools are read-only and actions need human approval. Do not weaken these. Add an integration test for any auth or tenancy change (`ApiSecurityIntegrationTest`).
+- **Public demo:** `ws_demo` is rebuilt at startup by `demo/DemoService` from `resources/demo/investigation.json`. `POST /api/auth/demo` issues a `kind=demo` session; `AuthFilter` rejects every non-GET request from it. Keep it read-only and never give it platform-admin, AI or outbound access (`APP_DEMO=false` turns it off).
 - **Database:** JdbcTemplate, no JPA. Postgres in production, H2 (PostgreSQL mode) locally and in tests; write SQL that runs on both. Avoid reserved words such as `value` as column names.
 - **Keep the app DB-quiet when idle:** no per-second polling. The job poller only queries when work is pending; the scheduler sleeps until the next due schedule. Neon's free compute hours depend on this.
 - **Virtual threads:** enabled. Do not run long CPU-bound work in bulk on request threads; bcrypt is capped at 2 concurrent hashes. The container sets `jdk.virtualThreadScheduler.parallelism=4` because the production instance has 0.1 CPU.

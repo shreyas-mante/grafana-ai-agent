@@ -7,6 +7,8 @@ import ProductPreview from './ProductPreview';
 import DevCode, { type Snippet } from './DevCode';
 import Faq from './Faq';
 import DemoVideo from './DemoVideo';
+import Tour from './Tour';
+import { startDemo } from '../lib/demo';
 import Pricing from './Pricing';
 import Ambient from './Ambient';
 import { useReveal } from '../lib/reveal';
@@ -102,6 +104,12 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
   useDocumentTitle('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [flipped, setFlipped] = useState<number | null>(null);
+  const [showVideo, setShowVideo] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(false);
+  const liveDemo = async () => {
+    setDemoBusy(true);
+    try { await startDemo(); } catch { setDemoBusy(false); }
+  };
   useTilt('.l-price, .l-sec-item, .l-contact-card');
   useTilt('.l-preview-tilt', 4);
   useSpotlight('.l-features');
@@ -163,7 +171,9 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
               <p className="l-lead">PulseAgent investigates alerts and failing APIs like a senior SRE: it reads your metrics, logs, traces, code and runbooks, then shows the exact commit that caused it and how to fix it.</p>
               <div className="row-wrap l-hero-cta">
                 <LinkButton href={href(signedIn ? routes.app : routes.signup)} variant="primary" size="lg" iconRight="arrowRight">{signedIn ? 'Open your workspace' : 'Get started free'}</LinkButton>
-                <a className="btn btn-lg" href="#demo" onClick={(e) => { window.dispatchEvent(new Event('pa-play-demo')); go('#demo')(e); }}><Icon name="play" />Watch the demo</a>
+                {signedIn
+                  ? <a className="btn btn-lg" href="#demo" onClick={go('#demo')}><Icon name="play" />Take the tour</a>
+                  : <button className="btn btn-lg" onClick={liveDemo} disabled={demoBusy}><Icon name="play" />{demoBusy ? 'Opening demo…' : 'Try the live demo'}</button>}
               </div>
               <ul className="l-checks">
                 <li><Icon name="check" size={15} />Read-only by design</li>
@@ -208,11 +218,17 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
         <section id="demo" className="l-section l-demo">
           <div className="l-container">
             <div className="l-section-head">
-              <span className="l-kicker">See it in action</span>
-              <h2>From a failing API to the exact fix, in 90 seconds</h2>
-              <p>A real incident, end to end: the app breaks, PulseAgent investigates on its own, finds the line, the author and the commit, and proposes the safe change.</p>
+              <span className="l-kicker">Interactive tour</span>
+              <h2>Click through a real incident, from first error to approved fix</h2>
+              <p>Six screens, one minute. Click the pulsing dot on each screen to follow what PulseAgent does.</p>
             </div>
-            <DemoVideo />
+            <Tour signedIn={signedIn} onLiveDemo={liveDemo} />
+            <div className="l-tour-more">
+              {!signedIn && <button className="btn btn-primary" onClick={liveDemo} disabled={demoBusy}><Icon name="arrowRight" size={15} />{demoBusy ? 'Opening demo…' : 'Open the live demo app'}</button>}
+              <span>No signup needed. Prefer a narrated video?</span>
+              <button className="btn btn-ghost btn-sm" onClick={() => setShowVideo((v) => !v)} aria-expanded={showVideo}><Icon name="play" size={13} />{showVideo ? 'Hide video' : 'Watch the 90-second video'}</button>
+            </div>
+            {showVideo && <div className="l-tour-video"><DemoVideo /></div>}
           </div>
         </section>
 

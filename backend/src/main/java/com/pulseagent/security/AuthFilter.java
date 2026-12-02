@@ -1,5 +1,6 @@
 package com.pulseagent.security;
 
+import com.pulseagent.demo.DemoService;
 import com.pulseagent.tenant.Actor;
 import com.pulseagent.tenant.ApiKeyService;
 import com.pulseagent.tenant.UserService;
@@ -81,6 +82,15 @@ public class AuthFilter extends OncePerRequestFilter {
                             long issuedAt = parseLong(c.get("exp")) - sessions.ttlSeconds();
                             users.sessionRole(c.get("sub"), ws, issuedAt).ifPresent(r ->
                                     set(new Actor(ws, c.get("sub"), c.get("name"), Actor.Role.valueOf(r), "session", List.of())));
+                        } else if ("demo".equals(c.get("kind")) && DemoService.WORKSPACE.equals(ws)) {
+                            // Public read-only demo: may look at everything in the demo workspace, change nothing.
+                            if (unsafe && !req.getRequestURI().equals("/api/auth/logout")) {
+                                res.setStatus(403);
+                                res.setContentType("application/json");
+                                res.getWriter().write("{\"error\":\"This is a read-only demo. Create a free workspace to try it on your own app.\",\"demo\":true}");
+                                return;
+                            }
+                            set(new Actor(ws, "demo", "Demo visitor", Actor.Role.OWNER, "demo", List.of()));
                         } else if ("key".equals(c.get("kind")) && keys.isActive(c.get("sub"))) {
                             set(new Actor(ws, "key:" + c.get("sub"), c.get("name"), Actor.Role.OWNER, "session", List.of()));
                         }

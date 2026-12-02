@@ -252,6 +252,48 @@ class ApiSecurityIntegrationTest {
     }
 
     @Test
+    void demoSessionIsReadOnlyAndConfinedToTheDemoWorkspace() throws Exception {
+        Cookie demo = mvc.perform(post("/api/auth/demo")).andExpect(status().isOk())
+                .andExpect(cookie().httpOnly("pa_session", true)).andReturn().getResponse().getCookie("pa_session");
+
+        var me = M.readTree(mvc.perform(get("/api/auth/me").cookie(demo)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(me.path("demo").asBoolean()).isTrue();
+        assertThat(me.path("workspaceId").asText()).isEqualTo("ws_demo");
+        assertThat(me.path("platformAdmin").asBoolean()).isFalse();
+
+        // It can read the seeded incident end to end.
+        var inv = M.readTree(mvc.perform(get("/api/investigations/inv_de30c0ffee000001").cookie(demo)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertThat(inv.path("report").path("confidence").asText()).isEqualTo("high");
+        assertThat(inv.path("charts").get(0).path("points").size()).isGreaterThan(100);
+        assertThat(mvc.perform(get("/api/errors").cookie(demo)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+                .contains("PoolExhaustedException");
+        assertThat(mvc.perform(get("/api/actions").cookie(demo)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+                .contains("act_demo_rollback");
+
+        // Every write is refused, even with the CSRF header and owner-level reads.
+        mvc.perform(w(post("/api/investigations"), demo).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"question\":\"why?\",\"service\":\"payment-service\"}")).andExpect(status().isForbidden());
+        mvc.perform(w(post("/api/actions/act_demo_rollback/approve"), demo).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(w(post("/api/admin/keys"), demo).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"x\",\"scope\":\"admin\"}")).andExpect(status().isForbidden());
+        mvc.perform(w(put("/api/admin/settings"), demo).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        mvc.perform(w(delete("/api/schedules/sch_demo_checkout"), demo)).andExpect(status().isForbidden());
+        mvc.perform(w(post("/api/auth/switch"), demo).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"workspaceId\":\"" + wsOf(alice) + "\"}")).andExpect(status().isForbidden());
+        assertThat(mvc.perform(get("/api/actions").cookie(demo)).andReturn().getResponse().getContentAsString()).contains("PENDING");
+
+        // No platform admin access, and other workspaces stay invisible.
+        mvc.perform(get("/api/platform/workspaces").cookie(demo)).andExpect(status().isNotFound());
+        assertThat(mvc.perform(get("/api/investigations").cookie(alice)).andReturn().getResponse().getContentAsString())
+                .doesNotContain("inv_de30c0ffee000001");
+
+        mvc.perform(w(post("/api/auth/logout"), demo)).andExpect(status().isOk());
+        mvc.perform(get("/api/auth/me").cookie(demo)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void anonymousIsRejectedAndHealthIsOpen() throws Exception {
         mvc.perform(get("/api/investigations")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/investigations").header("X-API-Key", "pa_admin_not_a_real_key_000000000000")).andExpect(status().isUnauthorized());
