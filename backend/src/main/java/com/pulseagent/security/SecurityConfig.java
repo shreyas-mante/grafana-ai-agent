@@ -58,6 +58,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/login", "/api/auth/signup", "/api/auth/logout", "/api/auth/config", "/api/auth/demo",
                         "/api/auth/google/start", "/api/auth/google/callback",
                         "/api/health", "/actuator/health").permitAll()
+                // Slack slash commands authenticate with the workspace's Slack signing secret (checked in SlackController).
+                .requestMatchers(HttpMethod.POST, "/api/v1/slack/*/command").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/errors", "/api/v1/webhooks/grafana").hasAnyRole("INGEST", "MEMBER")
                 .requestMatchers("/api/widget/**").hasRole("WIDGET")
                 .requestMatchers("/api/admin/**").hasRole("OWNER")

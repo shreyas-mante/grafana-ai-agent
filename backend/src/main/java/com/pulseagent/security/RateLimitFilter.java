@@ -47,7 +47,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 bucket = "ingest";
                 limit = limits.ingestPerMinute();
             } else if ("POST".equals(req.getMethod()) && (path.startsWith("/api/investigations") || path.startsWith("/api/v1/investigations")
-                    || path.startsWith("/api/v1/webhooks") || path.startsWith("/api/widget/") || path.startsWith("/api/admin/settings/test"))) {
+                    || path.startsWith("/api/v1/webhooks") || path.startsWith("/api/v1/slack/") || path.startsWith("/api/widget/") || path.startsWith("/api/admin/settings/test"))) {
                 bucket = "ai";
                 limit = limits.aiPerMinute();
             } else {

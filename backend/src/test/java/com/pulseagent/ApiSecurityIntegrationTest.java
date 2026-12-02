@@ -293,6 +293,55 @@ class ApiSecurityIntegrationTest {
         mvc.perform(get("/api/auth/me").cookie(demo)).andExpect(status().isUnauthorized());
     }
 
+    static String slackSig(String secret, long ts, String body) throws Exception {
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256"));
+        return "v0=" + java.util.HexFormat.of().formatHex(mac.doFinal(("v0:" + ts + ":" + body).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    @Test
+    void slackSlashCommandNeedsTheWorkspaceSigningSecret() throws Exception {
+        String secret = "0123456789abcdef0123456789abcdef";
+        mvc.perform(w(put("/api/admin/settings"), alice).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"values\":{\"slack.signingSecret\":\"" + secret + "\"}}")).andExpect(status().isOk());
+        mvc.perform(w(put("/api/admin/settings"), alice).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"values\":{\"slack.signingSecret\":\"not-a-secret\"}}")).andExpect(status().isBadRequest());
+        assertThat(mvc.perform(get("/api/admin/settings").cookie(alice)).andReturn().getResponse().getContentAsString()).doesNotContain(secret);
+
+        String ws = wsOf(alice);
+        String body = "team_id=T1&user_name=alice&text=payment-service%3A+why+are+slack+payments+failing%3F"
+                + "&response_url=https%3A%2F%2Fhooks.slack.com%2Fcommands%2FT1%2F1%2Fabc";
+        long now = java.time.Instant.now().getEpochSecond();
+
+        // Correctly signed: starts an investigation and answers in the channel.
+        String ok = mvc.perform(post("/api/v1/slack/" + ws + "/command").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .header("X-Slack-Request-Timestamp", String.valueOf(now)).header("X-Slack-Signature", slackSig(secret, now, body)).content(body))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(ok).contains("in_channel").contains("Investigating");
+        assertThat(mvc.perform(get("/api/investigations").cookie(alice)).andReturn().getResponse().getContentAsString())
+                .contains("why are slack payments failing?").contains("slack");
+
+        // Forged, replayed, or another workspace's secret: rejected and nothing starts.
+        mvc.perform(post("/api/v1/slack/" + ws + "/command").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .header("X-Slack-Request-Timestamp", String.valueOf(now)).header("X-Slack-Signature", slackSig("ffffffffffffffffffffffffffffffff", now, body)).content(body))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/slack/" + ws + "/command").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .header("X-Slack-Request-Timestamp", String.valueOf(now - 600)).header("X-Slack-Signature", slackSig(secret, now - 600, body)).content(body))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/slack/" + ws + "/command").contentType(MediaType.APPLICATION_FORM_URLENCODED).content(body))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/slack/" + wsOf(bob) + "/command").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .header("X-Slack-Request-Timestamp", String.valueOf(now)).header("X-Slack-Signature", slackSig(secret, now, body)).content(body))
+                .andExpect(status().isUnauthorized());
+        assertThat(mvc.perform(get("/api/investigations").cookie(bob)).andReturn().getResponse().getContentAsString())
+                .doesNotContain("slack payments");
+
+        String help = "text=help&user_name=alice";
+        assertThat(mvc.perform(post("/api/v1/slack/" + ws + "/command").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .header("X-Slack-Request-Timestamp", String.valueOf(now)).header("X-Slack-Signature", slackSig(secret, now, help)).content(help))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).contains("ephemeral").contains("/pulse status");
+    }
+
     @Test
     void anonymousIsRejectedAndHealthIsOpen() throws Exception {
         mvc.perform(get("/api/investigations")).andExpect(status().isUnauthorized());

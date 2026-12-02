@@ -263,3 +263,15 @@ textarea.json-editor { font-family: var(--mono); font-size: 12.5px; min-height: 
 .demo-banner > span { flex: 1; min-width: 220px; color: var(--text-2); }
 .demo-banner b { color: var(--text); }
 @media (max-width: 600px) { .demo-banner { margin: 12px 12px 0; } .demo-banner .btn { width: 100%; } }
+
+/* Slack command card (Connect page) */
+.connect-wide { grid-column: 1 / -1; }
+.slack-preview { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13.5px; }
+.slack-msg { display: flex; gap: 10px; align-items: flex-start; }
+.slack-msg p { margin: 2px 0 0; color: var(--text-2); line-height: 1.55; }
+.slack-avatar { flex: none; width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; background: var(--border-strong); color: var(--text); }
+.slack-avatar.bot { background: var(--accent); color: #fff; }
+.slack-app { font-size: 9.5px; font-weight: 700; padding: 1px 4px; border-radius: 3px; background: var(--border); color: var(--muted); vertical-align: 1px; }
+.slack-link { color: var(--accent-text); }
+.slack-url { overflow-wrap: anywhere; font-size: 12px; }
+.connect-steps .btn { margin-right: 6px; }

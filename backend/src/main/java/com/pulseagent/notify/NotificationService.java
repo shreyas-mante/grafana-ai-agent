@@ -10,6 +10,10 @@ import com.pulseagent.tenant.SettingsService;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * Posts finished investigations to the workspace's Slack incoming webhook. By default only
  * automatic investigations (alerts, errors, schedules) notify; "all" includes manual ones.
@@ -19,17 +23,38 @@ public class NotificationService {
 
     private final SettingsService settings;
     private final String publicUrl;
+    /** Slack /pulse commands waiting for their investigation: id -> response_url (valid 30 minutes). */
+    private final Map<String, Reply> slackReplies = new ConcurrentHashMap<>();
+
+    private record Reply(String responseUrl, String requestedBy, Instant expires) {}
 
     public NotificationService(SettingsService settings, AppProperties props) {
         this.settings = settings;
         this.publicUrl = props.platform().publicUrl() == null ? "" : props.platform().publicUrl().replaceAll("/+$", "");
     }
 
+    /** Remembers where to post the result of an investigation started with /pulse in Slack. */
+    public void replyInSlackWhenDone(String investigationId, String responseUrl, String requestedBy) {
+        Instant now = Instant.now();
+        slackReplies.entrySet().removeIf(e -> e.getValue().expires().isBefore(now));
+        if (slackReplies.size() < 1000) slackReplies.put(investigationId, new Reply(responseUrl, requestedBy, now.plusSeconds(29 * 60)));
+    }
+
     public void investigationFinished(Investigation inv) {
+        Reply reply = slackReplies.remove(inv.id);
+        if (reply != null && reply.expires().isAfter(Instant.now())) {
+            try {
+                ObjectNode m = message(inv);
+                m.put("response_type", "in_channel").put("replace_original", false);
+                post(reply.responseUrl(), m);
+            } catch (Exception ignored) {
+                // Slack may be unreachable; the result is still in PulseAgent.
+            }
+        }
         String url = settings.get(inv.workspaceId, "slack.webhookUrl");
         if (url == null || !url.startsWith("https://hooks.slack.com/services/")) return;
         String policy = settings.getOr(inv.workspaceId, "notify.on", "alerts");
-        boolean automatic = !"user".equals(inv.trigger) && !"widget".equals(inv.trigger);
+        boolean automatic = !"user".equals(inv.trigger) && !"widget".equals(inv.trigger) && !"slack".equals(inv.trigger);
         if ("none".equals(policy) || ("alerts".equals(policy) && !automatic)) return;
         post(url, message(inv));
     }
@@ -42,7 +67,7 @@ public class NotificationService {
         post(url, m);
     }
 
-    private ObjectNode message(Investigation inv) {
+    ObjectNode message(Investigation inv) {
         ObjectNode r = inv.report();
         String link = publicUrl + "/#/app/inv/" + inv.id;
         String title = r != null ? r.path("title").asText(inv.question) : inv.question;

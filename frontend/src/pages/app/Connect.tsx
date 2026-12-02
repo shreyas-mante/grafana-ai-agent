@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useFeedback } from '../../components/Feedback';
 import { Icon, type IconName } from '../../components/Icon';
-import { Alert, Badge, Button, Card, PageHeader, Select, SkeletonRows, TextInput } from '../../components/ui';
+import { Alert, Badge, Button, Card, CopyButton, PageHeader, Select, SkeletonRows, TextInput } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useApi, useDocumentTitle } from '../../lib/hooks';
 import { href, routes } from '../../lib/router';
@@ -17,7 +17,7 @@ export default function Connect({ me, meta, onChange }: { me: Me; meta: Meta | n
   return (
     <div className="page fade-in">
       <PageHeader title="Connect" description="Hook PulseAgent up to your tools. Each takes about a minute, and everything is read-only." />
-      {owner ? <OwnerConnect onChange={onChange} /> : <MemberConnect meta={meta} />}
+      {owner ? <OwnerConnect me={me} onChange={onChange} /> : <MemberConnect meta={meta} />}
     </div>
   );
 }
@@ -40,7 +40,7 @@ function MemberConnect({ meta }: { meta: Meta | null }) {
   );
 }
 
-function OwnerConnect({ onChange }: { onChange: () => void }) {
+function OwnerConnect({ me, onChange }: { me: Me; onChange: () => void }) {
   const { data: defs, setData, error, loading } = useApi<SettingDef[]>('/api/admin/settings');
   const { data: billing, reload: reloadBilling } = useApi<any>('/api/billing');
   if (loading) return <Card><SkeletonRows rows={6} /></Card>;
@@ -94,6 +94,7 @@ function OwnerConnect({ onChange }: { onChange: () => void }) {
           <li>Want Grafana alerts to start investigations? See <a href={href(routes.integrate)}>Add to your app</a>.</li>
         </ol>}
       />
+      <SlackCommandCard workspaceId={me.workspaceId} connected={isSet('slack.signingSecret')} onSaved={refresh} />
       <Card pad className="connect-more">
         <div className="row-wrap">
           <span className="connect-icon"><Icon name="layers" /></span>
@@ -235,6 +236,82 @@ function AiCard({ defs, billing, onSaved }: { defs: SettingDef[]; billing: any; 
         </div>
       )}
       {result && <Alert tone={result.ok ? 'ok' : 'bad'}>{result.text}</Alert>}
+    </Card>
+  );
+}
+
+/** /pulse in Slack: a one-click Slack app (pre-filled manifest) authenticated by its signing secret. */
+function SlackCommandCard({ workspaceId, connected, onSaved }: { workspaceId: string; connected: boolean; onSaved: (d: SettingDef[]) => void }) {
+  const [secret, setSecret] = useState('');
+  const [err, setErr] = useState('');
+  const [open, setOpen] = useState(!connected);
+  const { busy, run } = useSaveAndTest(onSaved);
+  useEffect(() => { if (connected) setOpen(false); }, [connected]);
+  const commandUrl = `${window.location.origin}/api/v1/slack/${workspaceId}/command`;
+  const manifest = JSON.stringify({
+    display_information: { name: 'PulseAgent', description: 'AI incident investigator: find the root cause from Slack', background_color: '#4f46e5' },
+    features: {
+      bot_user: { display_name: 'PulseAgent', always_online: true },
+      slash_commands: [{ command: '/pulse', url: commandUrl, description: 'Find the root cause of an incident', usage_hint: '[service:] why is checkout slow?', should_escape: false }],
+    },
+    oauth_config: { scopes: { bot: ['commands'] } },
+    settings: { org_deploy_enabled: false, socket_mode_enabled: false, token_rotation_enabled: false },
+  }, null, 2);
+  const createUrl = 'https://api.slack.com/apps?new_app=1&manifest_json=' + encodeURIComponent(manifest);
+
+  async function save() {
+    const v = secret.trim();
+    if (!/^[0-9a-f]{32}$/.test(v)) { setErr('Paste the Signing Secret: 32 characters from Basic Information → App Credentials.'); return; }
+    setErr('');
+    await run({ 'slack.signingSecret': v });
+    setSecret('');
+  }
+
+  return (
+    <Card className="connect-card connect-wide">
+      <div className="connect-head">
+        <span className="connect-icon"><Icon name="message" /></span>
+        <div className="spacer">
+          <h3>Slack command</h3>
+          <p className="muted small">Ask <code>/pulse</code> from any Slack channel</p>
+        </div>
+        {connected ? <Badge tone="ok" icon="checkCircle">Connected</Badge> : <Badge tone="neutral">Not connected</Badge>}
+      </div>
+      <p className="connect-why">Type <code>/pulse why is checkout slow?</code> in Slack. PulseAgent investigates and posts the root cause, the exact line and a link to the full report in the channel.</p>
+      <div className="slack-preview" aria-hidden="true">
+        <div className="slack-msg"><span className="slack-avatar">You</span><div><b>you</b><p><code>/pulse payment-service: why are payments failing?</code></p></div></div>
+        <div className="slack-msg"><span className="slack-avatar bot"><Icon name="logo" size={14} /></span><div><b>PulseAgent</b> <span className="slack-app">APP</span>
+          <p><b>Connection pool exhausted by slow gateway calls</b><br />Confidence: high · <b>Likely cause:</b> commit 5aef153 holds a DB connection during the gateway call.<br /><b>Code:</b> <code>PaymentService.java:18</code> · <span className="slack-link">Open the investigation</span></p></div></div>
+      </div>
+      {open ? (
+        <div className="form-grid">
+          <ol className="connect-steps">
+            <li><a className="btn btn-sm btn-primary" href={createUrl} target="_blank" rel="noreferrer noopener"><Icon name="external" size={13} />Create the Slack app</a> Slack opens with everything filled in. Pick your Slack workspace, then <b>Create</b>.</li>
+            <li>Click <b>Install to Workspace</b> and <b>Allow</b>.</li>
+            <li>Open <b>Basic Information → App Credentials</b>, show the <b>Signing Secret</b>, copy it and paste it below.</li>
+          </ol>
+          <TextInput label="Signing Secret" type="password" autoComplete="off" spellCheck={false} placeholder="32 characters, e.g. 8f14e45f…" value={secret}
+                     error={err} onChange={(e) => { setSecret(e.target.value); setErr(''); }} />
+          <details className="disclosure small">
+            <summary><Icon name="chevronRight" />Set it up by hand instead</summary>
+            <div className="stack-sm" style={{ marginTop: 8 }}>
+              <span className="muted">Slash command URL</span>
+              <div className="row"><code className="slack-url">{commandUrl}</code><CopyButton text={commandUrl} /></div>
+              <span className="muted">Or paste this app manifest in Slack → Create New App → From a manifest:</span>
+              <div className="row"><CopyButton text={manifest} /></div>
+            </div>
+          </details>
+          <div className="row">
+            <Button variant="primary" loading={busy} onClick={save}>Save</Button>
+            {connected && <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>}
+          </div>
+        </div>
+      ) : (
+        <div className="row">
+          <Button size="sm" icon="settings" onClick={() => setOpen(true)}>Change</Button>
+          <span className="muted small">Try <code>/pulse status</code> in Slack.</span>
+        </div>
+      )}
     </Card>
   );
 }
