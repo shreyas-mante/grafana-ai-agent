@@ -1,6 +1,5 @@
 import { Icon, type IconName } from '../components/Icon';
 import { href, routes } from '../lib/router';
-import Ambient from './Ambient';
 
 /** Public pricing. Numbers mirror backend billing/Plan.java. */
 const PLANS: { id: string; name: string; price: string; tagline: string; cta: string; popular?: boolean; points: [IconName, string][] }[] = [
@@ -20,8 +19,7 @@ const PLANS: { id: string; name: string; price: string; tagline: string; cta: st
 
 export default function Pricing({ signedIn }: { signedIn: boolean }) {
   return (
-    <section id="pricing" className="l-section l-has-ambient">
-      <Ambient variant="b" />
+    <section id="pricing" className="l-section">
       <div className="l-container">
         <div className="l-section-head">
           <span className="l-kicker">Pricing</span>
