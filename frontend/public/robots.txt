@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://pulseagent-a2ch.onrender.com/sitemap.xml
