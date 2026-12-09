@@ -8,6 +8,7 @@ import './styles/app.css';
 import './styles/landing.css';
 import './styles/motion.css';
 import './styles/tour.css';
+import './styles/mobile.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

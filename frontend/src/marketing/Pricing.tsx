@@ -26,6 +26,7 @@ export default function Pricing({ signedIn }: { signedIn: boolean }) {
           <h2>Simple pricing. Every feature on every paid plan.</h2>
           <p>Start free in a minute with Google. Upgrade with UPI when you need more AI and teammates. Prices are per workspace, per month.</p>
         </div>
+        <p className="l-swipe-note" aria-hidden="true">Swipe to see more<Icon name="arrowRight" size={13} /></p>
         <div className="l-pricing">
           {PLANS.map((p) => (
             <div key={p.id} className={`l-price ${p.popular ? 'popular' : ''}`}>

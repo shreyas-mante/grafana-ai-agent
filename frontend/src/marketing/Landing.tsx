@@ -223,6 +223,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
               <h2>From alert to root cause, without the tab-hopping</h2>
               <p>Dashboards show symptoms. Linecause follows the evidence from the symptom to the change that caused it.</p>
             </div>
+            <p className="l-swipe-note" aria-hidden="true">Swipe to see more<Icon name="arrowRight" size={13} /></p>
             <ol className="l-steps">
               {STEPS.map((s, i) => (
                 <li key={s.title} className={`l-step ${flipped === i ? 'flipped' : ''}`}>
@@ -256,6 +257,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
               <span className="l-kicker">Features</span>
               <h2>Everything an on-call engineer does in the first 20 minutes</h2>
             </div>
+            <p className="l-swipe-note" aria-hidden="true">Swipe to see more<Icon name="arrowRight" size={13} /></p>
             <div className="l-features">
               {FEATURES.map((f) => (
                 <article key={f.title} className="l-feature">
@@ -295,6 +297,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
               <h2>Built for production data from day one</h2>
               <p>Linecause reads sensitive telemetry and source code, so it’s built to fail closed.</p>
             </div>
+            <p className="l-swipe-note" aria-hidden="true">Swipe to see more<Icon name="arrowRight" size={13} /></p>
             <div className="l-security">
               {SECURITY.map((s) => (
                 <div key={s.title} className="l-sec-item">

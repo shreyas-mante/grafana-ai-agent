@@ -1,0 +1,117 @@
+/* ==========================================================================
+   Phones (≤ 600px): readable type, 40px+ tap targets, swipeable card rows
+   instead of very long stacks, and no costly effects while scrolling.
+   Loaded last so it wins over the desktop rules.
+   ========================================================================== */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+
+/* Swipe hint shown above swipeable rows on phones only */
+.l-swipe-note { display: none; align-items: center; justify-content: center; gap: 6px; margin: -8px 0 10px; font-size: 13px; color: var(--muted); }
+.l-swipe-note svg { animation: nudge 1.6s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .l-swipe-note svg { animation: none; } }
+
+@media (max-width: 600px) {
+  /* ---------- Smooth scrolling: drop effects that repaint on scroll ---------- */
+  .l-nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--bg) 96%, transparent); }
+  .l-ambient-fixed .l-orb, .l-glow, .l-hero-visual .preview, .l-eyebrow svg { animation: none !important; }
+  .l-ambient-fixed .l-orb { will-change: auto; }
+  .tour-done { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--bg) 88%, transparent); }
+
+  /* ---------- Rhythm and readable type ---------- */
+  .l-section { padding: 56px 0; }
+  .l-section-head { margin-bottom: 24px; }
+  .l-section-head h2 { font-size: clamp(26px, 7.4vw, 32px); line-height: 1.15; }
+  .l-section-head p { font-size: 16px; line-height: 1.6; }
+  .l-kicker { font-size: 13px; }
+  .l-lead { font-size: 16.5px; line-height: 1.6; }
+  .l-eyebrow { font-size: 13px; line-height: 1.35; }
+  .l-checks { font-size: 14.5px; }
+  .l-caption { font-size: 13px; }
+  .l-step p, .l-feature p, .l-sec-item p { font-size: 15px; line-height: 1.6; }
+  .l-step h3, .l-feature h3, .l-sec-item h3 { font-size: 16.5px; }
+  .l-flip-hint { font-size: 13.5px; }
+  .l-strip p { font-size: 14px; }
+  .l-strip li { font-size: 14px; padding: 8px 14px; }
+  .l-dev-list li { font-size: 15px; }
+
+  /* Hero preview card: slightly larger text so it reads as real UI */
+  .preview-eyebrow, .preview-code-head, .preview-stats span { font-size: 12.5px; }
+  .preview-h { font-size: 16px; }
+  .preview-stats i { font-size: 12px; }
+  .preview .pl { font-size: 12px; }
+  .preview-cause { font-size: 14px; }
+  .preview-steps span { font-size: 11.5px; padding: 3px 8px; }
+
+  /* ---------- Swipeable rows: How it works, Features, Security, Pricing ---------- */
+  .l-steps, .l-features, .l-security, .l-pricing {
+    display: flex; grid-template-columns: none; gap: 12px; overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory; scroll-padding: 0 16px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+    margin: 0 -16px; padding: 6px 16px 18px; max-width: none; scrollbar-width: none;
+  }
+  .l-steps::-webkit-scrollbar, .l-features::-webkit-scrollbar, .l-security::-webkit-scrollbar, .l-pricing::-webkit-scrollbar { display: none; }
+  .l-steps > *, .l-features > *, .l-security > *, .l-pricing > * { flex: 0 0 84%; scroll-snap-align: start; }
+  .l-steps { align-items: stretch; }
+  .l-steps .l-flip { height: 100%; }
+  .l-features { background: none; border: 0; border-radius: 0; }
+  .l-feature { border: 1px solid var(--border); border-radius: 16px; }
+  .l-sec-item { flex-direction: column; gap: 10px; }
+  .l-pricing { align-items: stretch; }
+  .l-price.popular { transform: none; }
+  .l-price { padding: 22px 20px; }
+  .l-swipe-note { display: flex; }
+
+  /* ---------- Tap targets (≥ 40px) ---------- */
+  .tour-controls .btn, .dev-tabs button, .l-tour-more .btn, .copy-btn { min-height: 40px; }
+  .dev-tabs button { padding: 9px 14px; font-size: 14px; }
+  .l-footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; }
+  .l-footer-links a { display: block; padding: 8px 0; font-size: 15px; }
+  .l-footer-links h4 { font-size: 13px; }
+  .l-footer-bottom { font-size: 13px; line-height: 1.6; }
+  .l-faq-item button { min-height: 56px; }
+
+  /* ---------- Developers code panel ---------- */
+  .dev-inner pre { font-size: 12.5px; line-height: 1.65; }
+  .dev-inner code { font-size: inherit; }
+  .dev-file { font-size: 12.5px; }
+
+  /* ---------- FAQ and contact ---------- */
+  .landing .l-faq-a p { font-size: 15px; }
+  .l-faq-help p { font-size: 15px; }
+  .l-contact-roles li { font-size: 15px; }
+
+  /* ---------- Tour screens ---------- */
+  .ts { font-size: 13.5px; }
+  .ts-sub, .ts-grow small, .ts-blame small, .ts-action small, .ts-chart small { font-size: 12.5px; }
+  .ts-chip, .ts-badge { font-size: 12px; }
+  .ts-head h4 { font-size: 16px; }
+  .tour-url-text { font-size: 12px; }
+  .tour-mobile-caption { font-size: 15px; }
+}
+
+
+/* ---------- The app on phones ---------- */
+@media (max-width: 600px) {
+  .demo-banner { margin: 10px 12px 0; padding: 10px 12px; gap: 8px 10px; font-size: 13.5px; line-height: 1.45; }
+  .demo-banner > span { min-width: 0; flex: 1 1 200px; }
+  .demo-banner .btn { width: 100%; min-height: 40px; }
+  .section-tabs { overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .section-tabs::-webkit-scrollbar { display: none; }
+  .section-tabs > * { flex: none; white-space: nowrap; }
+  .tiny, .muted.tiny { font-size: 12.5px; }
+  .tag { font-size: 12.5px; height: 24px; }
+  .badge { font-size: 12.5px; }
+  .mono { font-size: 12.5px; }
+  .sha { font-size: 11.5px; }
+  .stat-sub { font-size: 12.5px; }
+  .btn { min-height: 40px; }
+  .btn-sm { min-height: 36px; }
+}
+
+/* Stat boxes stay two per row on phones: four short numbers don't need a full row each */
+@media (max-width: 760px) {
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .grid-4 > .stat { padding: 14px; }
+  .grid-4 .stat-label { font-size: 12.5px; }
+  .grid-4 .stat-value { font-size: 22px; }
+}

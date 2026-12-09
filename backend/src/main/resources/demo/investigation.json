@@ -45,7 +45,7 @@
     "lookback_minutes": 15,
     "title": "Request rate (req/s)"
    },
-   "summary": "1 series, baseline 19.4201 → recent 20.2006",
+   "summary": "1 series, baseline 19.4 → recent 20.2 (traffic flat)",
    "durationMs": 5
   },
   {
@@ -57,7 +57,7 @@
     "lookback_minutes": 15,
     "title": "5xx error rate (%)"
    },
-   "summary": "1 series, baseline 71.7486 → recent 72.8857",
+   "summary": "1 series, baseline 0.4% → recent 72.9%",
    "durationMs": 4
   },
   {
@@ -69,7 +69,7 @@
     "lookback_minutes": 15,
     "title": "p95 latency (s)"
    },
-   "summary": "1 series, baseline 1.7485 → recent 1.7559",
+   "summary": "1 series, baseline 0.042 s → recent 1.756 s",
    "durationMs": 19
   },
   {
@@ -81,7 +81,7 @@
     "lookback_minutes": 15,
     "title": "Connection pool usage (%)"
    },
-   "summary": "1 series, baseline 90.7407 → recent 56.3043",
+   "summary": "1 series, baseline 35% → recent 100%",
    "durationMs": 4
   },
   {
