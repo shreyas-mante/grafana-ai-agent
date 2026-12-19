@@ -18,6 +18,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** Error groups per workspace, stored in the database. Messages are redacted before storage. */
 @Service
@@ -33,13 +34,15 @@ public class ErrorStore {
     public ErrorGroup record(String ws, ErrorEventRequest e, List<String> appPackages) {
         List<ErrorEventRequest.Frame> top = appFrames(e.frames(), appPackages, 1);
         ErrorEventRequest.Frame f = !top.isEmpty() ? top.get(0) : e.frames().isEmpty() ? null : e.frames().get(0);
-        String fingerprint = e.service() + "|" + e.exceptionClass() + "|" + (f == null ? "" : f.className() + "." + f.methodName() + ":" + f.lineNumber());
+        String where = f == null ? "" : (f.className().isEmpty() ? f.fileName() : f.className()) + "." + f.methodName() + ":" + f.lineNumber();
+        String fingerprint = e.service() + "|" + e.exceptionClass() + "|" + where;
         String id = "err_" + Hashing.sha256Hex(fingerprint).substring(0, 16);
 
         ObjectNode data = JsonUtil.obj();
         data.put("environment", e.environment()).put("exceptionClass", e.exceptionClass())
                 .put("message", JsonUtil.truncate(Redactor.redact(e.message()), 2000))
                 .put("httpMethod", e.httpMethod()).put("path", Redactor.redact(e.path()));
+        data.put("language", e.language());
         data.set("frames", JsonUtil.M.valueToTree(e.frames()));
         data.set("causes", JsonUtil.M.valueToTree(e.causes() == null ? List.of() : e.causes().stream()
                 .map(c -> new ErrorEventRequest.Cause(c.exceptionClass(), Redactor.redact(c.message()))).toList()));
@@ -79,15 +82,43 @@ public class ErrorStore {
                 this::map, ws, service, limit);
     }
 
-    /** Up to n frames from the customer's own code (by package prefix), from distinct classes, innermost first. */
+    /** Third-party and runtime locations in other ecosystems: never the customer's own code. */
+    private static final Pattern LIBRARY_PATH = Pattern.compile(
+            "(^|/)(node_modules|site-packages|dist-packages|vendor|\\.venv|venv|\\.cargo|\\.pnpm|gems|bower_components|__pycache__)(/|$)"
+                    + "|^node:|^<|^/usr/(local/)?lib/|/go/pkg/mod/|/usr/local/go/src/|^runtime/|/rustc/|/\\.rustup/");
+
+    static boolean isLibraryFrame(ErrorEventRequest.Frame f) {
+        String p = f.fileName().replace('\\', '/');
+        return !p.isEmpty() && LIBRARY_PATH.matcher(p).find();
+    }
+
+    /** A prefix matches by class/package (JVM) or by folder (other languages, e.g. "src/" or "app/"). */
+    static boolean inPackages(ErrorEventRequest.Frame f, List<String> packages) {
+        String file = "/" + f.fileName().replace('\\', '/').replaceFirst("^/+", "");
+        for (String raw : packages) {
+            String p = raw.trim();
+            if (p.isEmpty()) continue;
+            if (f.className().startsWith(p)) return true;
+            if (p.contains("/") && file.contains("/" + p.replaceFirst("^/+", ""))) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Up to n frames from the customer's own code, from distinct classes (or files), innermost first.
+     * JVM: by package prefix. Other languages: dependency folders such as node_modules and
+     * site-packages are skipped, and a prefix like "src/" can narrow it further.
+     */
     public static List<ErrorEventRequest.Frame> appFrames(List<ErrorEventRequest.Frame> frames, List<String> packages, int n) {
         if (frames == null) return List.of();
         Set<String> seen = new HashSet<>();
         List<ErrorEventRequest.Frame> out = new ArrayList<>();
         for (ErrorEventRequest.Frame f : frames) {
             if (f.lineNumber() <= 0) continue;
-            if (!packages.isEmpty() && packages.stream().noneMatch(p -> f.className().startsWith(p))) continue;
-            if (!seen.add(f.className().replaceAll("\\$.*", ""))) continue;
+            if (isLibraryFrame(f)) continue;
+            if (!packages.isEmpty() && !inPackages(f, packages)) continue;
+            String key = f.className().isEmpty() ? f.fileName() : f.className().replaceAll("\\$.*", "");
+            if (!seen.add(key)) continue;
             out.add(f);
             if (out.size() >= n) break;
         }
@@ -109,6 +140,7 @@ public class ErrorStore {
         for (JsonNode c : d.path("causes")) causes.add(new ErrorEventRequest.Cause(c.path("exceptionClass").asText(), c.path("message").asText()));
         return new ErrorGroup(rs.getString(1), rs.getString(2), d.path("environment").asText(null), d.path("exceptionClass").asText(),
                 d.path("message").asText(null), d.path("httpMethod").asText(null), d.path("path").asText(null),
-                d.path("commitSha").asText(null), rs.getLong(3), rs.getTimestamp(4).toInstant(), rs.getTimestamp(5).toInstant(), frames, causes);
+                d.path("commitSha").asText(null), rs.getLong(3), rs.getTimestamp(4).toInstant(), rs.getTimestamp(5).toInstant(), frames, causes,
+                d.path("language").asText(null));
     }
 }

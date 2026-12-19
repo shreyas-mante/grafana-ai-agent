@@ -1,0 +1,12 @@
+{
+  "name": "linecause",
+  "version": "0.1.0",
+  "description": "Linecause error reporting for Node.js: finds the line of code behind every incident",
+  "main": "linecause.js",
+  "types": "linecause.d.ts",
+  "files": ["linecause.js", "linecause.d.ts", "README.md"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test test.js" },
+  "license": "MIT",
+  "private": true
+}

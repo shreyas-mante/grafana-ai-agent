@@ -60,7 +60,7 @@ public class SettingsService {
         def("github.repo", "code", "GitHub repository (owner/name)", false, v -> require(v.matches("[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}"), "Use owner/name"));
         def("github.token", "code", "Read-only token", true, secret);
         def("github.writeToken", "code", "Issues write token (for approved actions)", true, secret);
-        def("code.packages", "code", "Your code's package prefixes (comma-separated)", false, v -> require(v.matches("[A-Za-z0-9_.,\\s]{0,300}"), "Use package names separated by commas"));
+        def("code.packages", "code", "Your code's package or folder prefixes (comma-separated, e.g. com.acme or src/)", false, v -> require(v.matches("[A-Za-z0-9_.,/@\\s-]{0,300}"), "Use package names or folders like com.acme or src/, separated by commas"));
         def("slack.webhookUrl", "notify", "Slack incoming webhook URL", true, v -> require(v.startsWith("https://hooks.slack.com/services/") && v.length() < 300 && !v.contains(" "), "Must be a https://hooks.slack.com/services/ URL"));
         def("slack.signingSecret", "notify", "Slack app signing secret (for /pulse)", true, v -> require(v.matches("[0-9a-f]{32}"), "Paste the Signing Secret from your Slack app's Basic Information page (32 characters, 0-9 and a-f)"));
         def("notify.on", "notify", "Notify Slack for", false, v -> require(Set.of("alerts", "all", "none").contains(v), "Choose alerts, all or none"));

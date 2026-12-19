@@ -8,8 +8,10 @@ import com.pulseagent.tenant.WorkspaceEnv;
 import com.pulseagent.tools.ToolCatalog;
 import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Deterministic investigator used when no AI key is configured. It runs the same tools in a
@@ -17,8 +19,6 @@ import java.util.Locale;
  */
 @Component
 public class OfflineInvestigator {
-
-    private record Probe(String title, String filter, String query) {}
 
     private final ToolCatalog tools;
 
@@ -42,8 +42,6 @@ public class OfflineInvestigator {
 
     private void run(Investigation inv) {
         String svc = inv.service;
-        String sel = svc == null ? "" : "{job=~\"(?i).*" + svc.replaceAll("[^A-Za-z0-9_-]", "") + ".*\"}";
-        String err5xx = svc == null ? "{status=~\"5..\"}" : "{job=~\"(?i).*" + svc.replaceAll("[^A-Za-z0-9_-]", "") + ".*\",status=~\"5..\"}";
 
         ArrayNode evidence = JsonUtil.arr();
         ArrayNode unknowns = JsonUtil.arr();
@@ -63,12 +61,9 @@ public class OfflineInvestigator {
             }
         }
 
-        List<Probe> probes = List.of(
-                new Probe("Request rate (req/s)", "http_server_requests", "sum(rate(http_server_requests_seconds_count" + sel + "[1m]))"),
-                new Probe("5xx error rate (%)", "http_server_requests", "100 * sum(rate(http_server_requests_seconds_count" + err5xx + "[1m])) / clamp_min(sum(rate(http_server_requests_seconds_count" + sel + "[1m])), 1e-9)"),
-                new Probe("p95 latency (s)", "http_server_requests", "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket" + sel + "[1m])))"),
-                new Probe("Connection pool usage (%)", "pool", "100 * max(demo_db_pool_active" + sel + ") / clamp_min(max(demo_db_pool_max" + sel + "), 1)"));
-        for (Probe p : probes) {
+        MetricConventions.Plan plan = metricPlan(svc);
+        plan.notes().forEach(unknowns::add);
+        for (MetricConventions.Probe p : plan.probes()) {
             ObjectNode args = obj("query", p.query());
             args.put("lookback_minutes", inv.lookbackMinutes);
             args.put("title", p.title());
@@ -147,6 +142,27 @@ public class OfflineInvestigator {
                     .append(", score ").append(h.path("score").asText()).append(")\n");
         }
         return sb.toString();
+    }
+
+    /** Which golden-signal queries fit this workspace's Prometheus (any language or framework). */
+    private MetricConventions.Plan metricPlan(String service) {
+        var prom = env.get().prometheus();
+        if (prom.isEmpty()) return new MetricConventions.Plan(List.of(), List.of("Metrics: Prometheus is not connected (Connect → Metrics)."));
+        try {
+            Set<String> names = new HashSet<>();
+            prom.get().metricNames().forEach(n -> names.add(n.asText()));
+            return MetricConventions.plan(names, metric -> {
+                try {
+                    Set<String> out = new HashSet<>();
+                    prom.get().labelNames(metric).forEach(l -> out.add(l.asText()));
+                    return out;
+                } catch (Exception e) {
+                    return Set.of();
+                }
+            }, service);
+        } catch (Exception e) {
+            return new MetricConventions.Plan(List.of(), List.of("Metrics: could not list metric names (" + JsonUtil.truncate(String.valueOf(e.getMessage()), 120) + ")."));
+        }
     }
 
     private JsonNode run(Investigation inv, String tool, ObjectNode args) {

@@ -55,9 +55,9 @@ public class ErrorController {
             o.put("id", g.id()).put("service", g.service()).put("environment", g.environment())
                     .put("exceptionClass", g.exceptionClass()).put("message", JsonUtil.truncate(g.message(), 400))
                     .put("count", g.count()).put("firstSeen", g.firstSeen().toString()).put("lastSeen", g.lastSeen().toString())
-                    .put("httpMethod", g.httpMethod()).put("path", g.path()).put("commitSha", g.commitSha());
+                    .put("httpMethod", g.httpMethod()).put("path", g.path()).put("commitSha", g.commitSha()).put("language", g.language());
             ErrorStore.appFrames(g.frames(), packages, 1).forEach(f ->
-                    o.put("topFrame", f.className() + "." + f.methodName() + "(" + f.fileName() + ":" + f.lineNumber() + ")"));
+                    o.put("topFrame", f.label()));
         }
         return out;
     }

@@ -18,6 +18,11 @@ public class PrometheusClient extends ObservabilityClient {
         return data(get("/api/v1/label/__name__/values"));
     }
 
+    /** Label names present on a metric (to find the status label of a request counter). */
+    public JsonNode labelNames(String metric) {
+        return data(get("/api/v1/labels?match%5B%5D={m}", metric));
+    }
+
     public JsonNode alerts() {
         return data(get("/api/v1/alerts"));
     }

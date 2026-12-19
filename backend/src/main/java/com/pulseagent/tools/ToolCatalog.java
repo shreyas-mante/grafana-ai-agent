@@ -117,7 +117,7 @@ public class ToolCatalog {
                     return JsonUtil.obj().set("alerts", out);
                 });
 
-        add("get_recent_errors", "List recent application exceptions reported by the Linecause SDK, grouped and counted, with the top application stack frame.",
+        add("get_recent_errors", "List recent application exceptions reported by a Linecause SDK or the REST API (any language: Java, Node.js, Python, Go and more), grouped and counted, with the top application stack frame.",
                 List.of(p("service", "string", "Service name to filter by, optional", false)), always,
                 (a, ctx, env) -> {
                     String service = service(a, false);
@@ -130,7 +130,7 @@ public class ToolCatalog {
                                 .put("endpoint", (g.httpMethod() == null ? "" : g.httpMethod() + " ") + (g.path() == null ? "" : g.path()))
                                 .put("commitSha", g.commitSha());
                         ErrorStore.appFrames(g.frames(), env.appPackages(), 1).forEach(f ->
-                                o.put("topAppFrame", f.className() + "." + f.methodName() + "(" + f.fileName() + ":" + f.lineNumber() + ")"));
+                                o.put("topAppFrame", f.label()));
                         if (!g.causes().isEmpty()) {
                             ArrayNode causes = o.putArray("causes");
                             g.causes().forEach(c -> causes.add(c.exceptionClass() + ": " + JsonUtil.truncate(c.message(), 200)));
@@ -234,7 +234,7 @@ public class ToolCatalog {
             var c = cc.get();
             ctx.attachCode(id + "#" + i++, c);
             ObjectNode o = JsonUtil.M.valueToTree(c);
-            o.put("frame", frame.className() + "." + frame.methodName());
+            o.put("frame", frame.className().isEmpty() ? frame.methodName() : frame.className() + "." + frame.methodName());
             o.put("failingLineText", c.lines().get(c.line() - c.startLine()));
             o.remove("lineCommits");
             if (!c.recentChanges().isEmpty()) {

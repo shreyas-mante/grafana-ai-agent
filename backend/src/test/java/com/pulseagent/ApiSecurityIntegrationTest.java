@@ -343,6 +343,52 @@ class ApiSecurityIntegrationTest {
     }
 
     @Test
+    void errorsFromAnyLanguageAreAcceptedGroupedAndLabelled() throws Exception {
+        String python = "{\"service\":\"shop-api\",\"language\":\"python\",\"environment\":\"production\",\"exceptionClass\":\"django.db.utils.OperationalError\","
+                + "\"message\":\"connection to server timed out\",\"httpMethod\":\"POST\",\"path\":\"/api/orders\","
+                + "\"frames\":[{\"methodName\":\"execute\",\"fileName\":\"/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py\",\"lineNumber\":80},"
+                + "{\"methodName\":\"create_order\",\"fileName\":\"app/services/orders.py\",\"lineNumber\":42}],"
+                + "\"causes\":[{\"exceptionClass\":\"psycopg2.OperationalError\",\"message\":\"timeout\"}]}";
+        var res = mvc.perform(post("/api/v1/errors").header("X-API-Key", aliceIngestKey).contentType(MediaType.APPLICATION_JSON).content(python))
+                .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
+        String id = M.readTree(res).path("errorId").asText();
+        assertThat(id).startsWith("err_");
+
+        String node = "{\"service\":\"web\",\"language\":\"node\",\"exceptionClass\":\"TypeError\",\"message\":\"Cannot read properties of undefined\","
+                + "\"frames\":[{\"className\":\"Object.<anonymous>\",\"methodName\":\"<anonymous>\",\"fileName\":\"C:\\\\app\\\\src\\\\cart.ts\",\"lineNumber\":9}]}";
+        mvc.perform(post("/api/v1/errors").header("X-API-Key", aliceIngestKey).contentType(MediaType.APPLICATION_JSON).content(node)).andExpect(status().isAccepted());
+        String go = "{\"service\":\"pay\",\"language\":\"go\",\"exceptionClass\":\"*errors.errorString\",\"message\":\"boom\","
+                + "\"frames\":[{\"methodName\":\"(*Service).Charge\",\"fileName\":\"internal/pay/service.go\",\"lineNumber\":55}]}";
+        mvc.perform(post("/api/v1/errors").header("X-API-Key", aliceIngestKey).contentType(MediaType.APPLICATION_JSON).content(go)).andExpect(status().isAccepted());
+
+        // The same Python error again is one group with a higher count, and the old Java payload shape still works.
+        mvc.perform(post("/api/v1/errors").header("X-API-Key", aliceIngestKey).contentType(MediaType.APPLICATION_JSON).content(python)).andExpect(status().isAccepted());
+        mvc.perform(post("/api/v1/errors").header("X-API-Key", aliceIngestKey).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"service\":\"legacy\",\"exceptionClass\":\"com.acme.PayException\",\"frames\":[{\"className\":\"com.acme.Pay\",\"methodName\":\"charge\",\"fileName\":\"Pay.java\",\"lineNumber\":18}]}"))
+                .andExpect(status().isAccepted());
+
+        var list = M.readTree(mvc.perform(get("/api/errors").cookie(alice)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        com.fasterxml.jackson.databind.JsonNode py = null, legacy = null;
+        for (var g : list) { if (id.equals(g.path("id").asText())) py = g; if ("legacy".equals(g.path("service").asText())) legacy = g; }
+        assertThat(py).isNotNull();
+        assertThat(py.path("language").asText()).isEqualTo("python");
+        assertThat(py.path("count").asLong()).isEqualTo(2);
+        assertThat(py.path("topFrame").asText()).isEqualTo("create_order(app/services/orders.py:42)");   // site-packages is not "your code"
+        assertThat(legacy.path("topFrame").asText()).isEqualTo("com.acme.Pay.charge(Pay.java:18)");
+
+        // Bad input is still refused, in every language.
+        for (String bad : new String[]{
+                "{\"service\":\"x\",\"exceptionClass\":\"bad class name\",\"frames\":[]}",
+                "{\"service\":\"x\",\"exceptionClass\":\"E\",\"language\":\"Py thon\",\"frames\":[]}",
+                "{\"service\":\"x\",\"exceptionClass\":\"E\",\"frames\":[{\"fileName\":\"a\\u0000b.py\",\"lineNumber\":1}]}",
+                "{\"service\":\"x\",\"exceptionClass\":\"E\",\"frames\":[{\"fileName\":\"<script>.js\",\"lineNumber\":1}]}"}) {
+            mvc.perform(post("/api/v1/errors").header("X-API-Key", aliceIngestKey).contentType(MediaType.APPLICATION_JSON).content(bad)).andExpect(status().isBadRequest());
+        }
+        // Another workspace never sees them.
+        assertThat(mvc.perform(get("/api/errors").cookie(bob)).andReturn().getResponse().getContentAsString()).doesNotContain("shop-api");
+    }
+
+    @Test
     void anonymousIsRejectedAndHealthIsOpen() throws Exception {
         mvc.perform(get("/api/investigations")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/investigations").header("X-API-Key", "pa_admin_not_a_real_key_000000000000")).andExpect(status().isUnauthorized());

@@ -75,7 +75,7 @@ function OwnerConnect({ me, onChange }: { me: Me; onChange: () => void }) {
         fields={[
           { name: 'github.repo', label: 'Repository', placeholder: 'your-org/payment-service' },
           { name: 'github.token', label: 'Read-only token', placeholder: 'github_pat_…' },
-          { name: 'code.packages', label: 'Your code packages', placeholder: 'com.acme (optional)', optional: true, hint: 'Helps skip framework lines in stack traces.' },
+          { name: 'code.packages', label: 'Your code folders or packages', placeholder: 'com.acme or src/ (optional)', optional: true, hint: 'Helps skip library lines in stack traces. Java: a package like com.acme. Node, Python, Go: a folder like src/ or app/.' },
         ]}
         help={<ol className="connect-steps">
           <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer noopener">GitHub → new fine-grained token</a>.</li>

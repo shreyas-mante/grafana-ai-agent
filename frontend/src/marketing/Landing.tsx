@@ -23,7 +23,7 @@ const FEATURES: { icon: IconName; title: string; body: string }[] = [
   { icon: 'shield', title: 'Approve before anything runs', body: 'The agent is read-only. Rollbacks and restarts are proposals that an owner approves, sent to your automation with a signed webhook.' },
   { icon: 'bell', title: 'Starts on its own', body: 'Grafana alerts, app exceptions and scheduled health checks start investigations automatically, with results posted to Slack.' },
   { icon: 'message', title: 'Ask follow-up questions', body: 'Chat with the investigation: “Should we roll back?”, “What changed in the last deploy?”, “Is checkout affected too?”' },
-  { icon: 'globe', title: 'Embed it anywhere', body: 'A REST API, a Spring Boot SDK, and a one-line chat widget for your internal tools, each with its own least-privilege key.' },
+  { icon: 'globe', title: 'Embed it anywhere', body: 'A REST API, SDKs for Java, Node.js and Python, and a one-line chat widget for your internal tools, each with its own least-privilege key.' },
 ];
 
 type Line = [tone: 'bad' | 'ok' | 'accent' | 'muted', text: string];
@@ -38,7 +38,7 @@ const STEPS: { icon: IconName; title: string; body: string; back: string; lines:
     back: 'Waiting for you', lines: [['accent', 'Proposed: roll back 5aef153'], ['ok', '[ Approve ]   [ Reject ]'], ['muted', 'signed webhook → your CI']] },
 ];
 
-const INTEGRATIONS = ['Prometheus', 'Grafana', 'Loki', 'Tempo', 'GitHub', 'Slack', 'Spring Boot', 'Gemini', 'Claude', 'OpenAI', 'Groq', 'Ollama', 'PostgreSQL'];
+const INTEGRATIONS = ['Prometheus', 'Grafana', 'OpenTelemetry', 'Loki', 'Tempo', 'GitHub', 'Slack', 'Java', 'Spring Boot', 'Node.js', 'Express', 'Python', 'FastAPI', 'Django', 'Flask', 'Go', 'Ruby', 'Gemini', 'Claude', 'OpenAI', 'Groq', 'Ollama', 'PostgreSQL'];
 
 const SECURITY: { icon: IconName; title: string; body: string }[] = [
   { icon: 'users', title: 'Isolated workspaces', body: 'Every query is scoped to the caller’s verified workspace, with owner and member roles.' },
@@ -50,7 +50,25 @@ const SECURITY: { icon: IconName; title: string; body: string }[] = [
 ];
 
 const SNIPPET_CODE: Record<string, string> = {
-  'Spring Boot SDK': `<!-- pom.xml: add the JitPack repository, then the starter -->
+  'Node.js': `# download one file, no dependencies
+curl -O https://your-linecause-host/sdk/linecause.js
+
+const linecause = require('./linecause');
+linecause.init({ service: 'payment-service' });   // reads LINECAUSE_ENDPOINT and LINECAUSE_INGEST_KEY
+
+app.use(linecause.expressErrorHandler());         // Express: after your routes
+app.addHook('onError', linecause.fastifyHook());  // Fastify
+exports.handler = linecause.wrap(handler);        // Lambda, cron jobs, workers`,
+  'Python': `# download one file, no dependencies
+curl -O https://your-linecause-host/sdk/linecause.py
+
+import linecause
+linecause.init(service="payment-service")   # reads LINECAUSE_ENDPOINT and LINECAUSE_INGEST_KEY
+
+app.add_middleware(linecause.ASGIMiddleware)    # FastAPI, Starlette
+linecause.init_flask(app)                       # Flask
+MIDDLEWARE += ["linecause.DjangoMiddleware"]    # Django`,
+  'Java': `<!-- pom.xml: add the JitPack repository, then the starter -->
 <repository>
   <id>jitpack.io</id>
   <url>https://jitpack.io</url>
@@ -69,10 +87,12 @@ pulseagent:
   ingest-key: \${PULSEAGENT_INGEST_KEY}
   service: payment-service
   commit-sha: \${GIT_COMMIT}`,
-  'REST API': `curl -X POST https://your-linecause-host/api/v1/investigations \\
-  -H "X-API-Key: $PULSEAGENT_ADMIN_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{"question":"Why did p95 latency rise?","service":"checkout","lookbackMinutes":30}'`,
+  'Any language': `# Go, Ruby, PHP, .NET, Rust ...: send the error as JSON from your error handler
+curl -X POST https://your-linecause-host/api/v1/errors \\
+  -H "X-API-Key: $LINECAUSE_INGEST_KEY" -H "Content-Type: application/json" \\
+  -d '{"service":"checkout","language":"go","exceptionClass":"*errors.errorString",
+       "message":"gateway timeout","frames":[{"methodName":"(*Service).Charge",
+       "fileName":"internal/pay/service.go","lineNumber":55}]}'`,
   'Chat widget': `<script src="https://your-linecause-host/widget.js"
         data-key="pa_widget_…"
         data-service="payment-service"
@@ -83,8 +103,10 @@ Authorization:  Bearer <ingest key>`,
 };
 
 const SNIPPETS: Snippet[] = [
-  { label: 'Spring Boot SDK', file: 'pom.xml + application.yml', code: SNIPPET_CODE['Spring Boot SDK'] },
-  { label: 'REST API', file: 'terminal', code: SNIPPET_CODE['REST API'] },
+  { label: 'Node.js', file: 'app.js', code: SNIPPET_CODE['Node.js'] },
+  { label: 'Python', file: 'main.py', code: SNIPPET_CODE['Python'] },
+  { label: 'Java', file: 'pom.xml + application.yml', code: SNIPPET_CODE['Java'] },
+  { label: 'Any language', file: 'terminal', code: SNIPPET_CODE['Any language'] },
   { label: 'Chat widget', file: 'index.html', code: SNIPPET_CODE['Chat widget'] },
   { label: 'Grafana alerts', file: 'Grafana contact point', code: SNIPPET_CODE['Grafana alerts'] },
 ];
@@ -94,7 +116,8 @@ const FAQ: { q: string; a: string }[] = [
   { q: 'Which AI models can I use?', a: 'Bring your own key: Gemini or Groq (both have free tiers), Claude, OpenAI, or a local model through Ollama. Without a key, Linecause still runs a deterministic offline investigation.' },
   { q: 'Is my source code sent to the AI?', a: 'Only about 25 lines around the failing frame, after secrets are redacted. Free AI tiers may use prompts to improve their products, so use a paid key or offline mode for confidential code.' },
   { q: 'Can it run for free?', a: 'Yes. It deploys on Render’s free plan with a free Neon Postgres database and Grafana Cloud’s free tier. The deploy guide walks through it in about 30 minutes.' },
-  { q: 'What do I need to instrument?', a: 'Nothing new for metrics: it reads the Prometheus you already have. For code-level answers, add the Spring Boot starter (one dependency) or send errors to the REST API.' },
+  { q: 'Does it work with my language and framework?', a: 'Yes. There are one-file SDKs for Node.js (Express, Fastify, Koa, Next.js, Lambda) and Python (FastAPI, Flask, Django, Celery), plus a Spring Boot starter for Java. Any other language, such as Go, Ruby, PHP, .NET or Rust, sends the same JSON over HTTP from its error handler. For code-level answers, connect the GitHub repository.' },
+  { q: 'What do I need to instrument?', a: 'Nothing new for metrics: Linecause reads the Prometheus you already have, whether it uses Spring/Micrometer, OpenTelemetry, Node, Python or Go metric names. For the exact line and commit, add an SDK (one file or one dependency) or send errors to the REST API.' },
   { q: 'How much does it cost?', a: 'Free forever for one person, with built-in AI for about five investigations a month. Pro is ₹899 a month for five members and every feature; Team is ₹2,499 for up to 50 members. Bring your own AI key on any plan for unlimited AI.' },
   { q: 'How do I pay?', a: 'Scan the UPI QR code on the Plan page with GPay, PhonePe, Paytm or BHIM, then paste the 12-digit UTR from your receipt. Your plan is activated as soon as the payment is confirmed, usually within a few hours.' },
   { q: 'Can I self-host it?', a: 'Yes. It’s a single Docker image with PostgreSQL. All configuration comes from environment variables and the Settings page.' },
@@ -178,6 +201,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
               <ul className="l-checks">
                 <li><Icon name="check" size={15} />Read-only by design</li>
                 <li><Icon name="check" size={15} />Bring your own AI, or run offline</li>
+                <li><Icon name="check" size={15} />Java, Node.js, Python, Go and more</li>
                 <li><Icon name="check" size={15} />Deploys on free tiers</li>
               </ul>
             </div>
@@ -274,8 +298,8 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
           <div className="l-container l-dev">
             <div className="l-section-head left">
               <span className="l-kicker">Developers</span>
-              <h2>Four ways in, each with its own key</h2>
-              <p>Report exceptions with one dependency, start investigations from CI, embed the chat in internal tools, or let Grafana alerts trigger it.</p>
+              <h2>Any language, with a key for each job</h2>
+              <p>Report errors from Java, Node.js, Python or any language that can send an HTTP request, start investigations from CI, embed the chat in internal tools, or let Grafana alerts trigger it.</p>
               <ul className="l-dev-list">
                 <li><Icon name="key" size={16} /><span><b>Ingest keys</b> can only send errors and alerts.</span></li>
                 <li><Icon name="globe" size={16} /><span><b>Widget keys</b> only work on the sites you allow.</span></li>
