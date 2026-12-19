@@ -59,6 +59,24 @@ public class NotificationService {
         post(url, message(inv));
     }
 
+    /** Alerts the Slack channel that a deploy made things worse, with a link to the investigation. */
+    public void deployWorse(String ws, String service, String shortSha, java.util.List<String> reasons, String investigationId) {
+        String url = settings.get(ws, "slack.webhookUrl");
+        if (url == null || !url.startsWith("https://hooks.slack.com/services/")) return;
+        if ("none".equals(settings.getOr(ws, "notify.on", "alerts"))) return;
+        String what = "Deploy" + (shortSha == null || shortSha.isEmpty() ? "" : " `" + esc(shortSha) + "`") + " of " + esc(service) + " looks worse than before";
+        StringBuilder body = new StringBuilder();
+        for (String r : reasons) body.append("• ").append(esc(r)).append("\n");
+        if (investigationId != null) body.append("<").append(publicUrl).append("/#/app/inv/").append(investigationId).append("|See the investigation>");
+        else body.append("<").append(publicUrl).append("/#/app/deploys|See the deploy>");
+        ObjectNode m = JsonUtil.obj();
+        m.put("text", "Linecause: " + what);
+        ArrayNode blocks = m.putArray("blocks");
+        blocks.addObject().put("type", "header").putObject("text").put("type", "plain_text").put("text", JsonUtil.truncate("Deploy Guard: " + service + " looks worse", 140));
+        blocks.addObject().put("type", "section").putObject("text").put("type", "mrkdwn").put("text", JsonUtil.truncate(what + ":\n" + body, 2900));
+        post(url, m);
+    }
+
     public void test(String ws) {
         String url = settings.get(ws, "slack.webhookUrl");
         if (url == null) throw new IllegalArgumentException("Set the Slack webhook URL first");

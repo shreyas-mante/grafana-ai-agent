@@ -12,6 +12,7 @@ export const SECTIONS: NavSection[] = [
     tabs: [
       { label: 'Investigations', path: routes.investigations },
       { label: 'Errors', path: routes.errors },
+      { label: 'Deploys', path: routes.deploys },
       { label: 'Approvals', path: routes.actions },
       { label: 'Schedules', path: routes.schedules },
     ],

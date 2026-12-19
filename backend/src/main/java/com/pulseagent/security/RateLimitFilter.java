@@ -42,7 +42,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             if (path.equals("/api/auth/login") || path.equals("/api/auth/demo") || path.equals("/api/auth/signup") || path.equals("/api/auth/password") || path.startsWith("/api/auth/google/")) {
                 bucket = "login";
                 limit = limits.loginPerMinute();
-            } else if (path.equals("/api/v1/errors")) {
+            } else if (path.equals("/api/v1/errors") || path.equals("/api/v1/deploys")) {
                 // Machine ingest has its own bucket so a noisy app can't lock people out of the UI.
                 bucket = "ingest";
                 limit = limits.ingestPerMinute();

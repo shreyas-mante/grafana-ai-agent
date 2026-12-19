@@ -16,7 +16,7 @@ export function StatusBadge({ status, confidence }: { status: InvestigationStatu
 }
 
 export function TriggerTag({ trigger }: { trigger: string }) {
-  const labels: Record<string, string> = { user: 'Manual', alert: 'Alert', error: 'Error', schedule: 'Scheduled', widget: 'Widget' };
+  const labels: Record<string, string> = { user: 'Manual', alert: 'Alert', error: 'Error', schedule: 'Scheduled', widget: 'Widget', deploy: 'Deploy Guard', slack: 'Slack' };
   return <span className="tag">{labels[trigger] || trigger}</span>;
 }
 

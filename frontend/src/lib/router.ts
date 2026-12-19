@@ -39,6 +39,7 @@ export const routes = {
   investigations: '/app/investigations',
   investigation: (id: string) => `/app/inv/${id}`,
   errors: '/app/errors',
+  deploys: '/app/deploys',
   knowledge: '/app/knowledge',
   schedules: '/app/schedules',
   actions: '/app/actions',

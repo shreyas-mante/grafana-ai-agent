@@ -39,7 +39,7 @@ export default function Errors() {
 
   return (
     <div className="page fade-in">
-      <PageHeader title="Errors" description="Exceptions your applications report through the Linecause SDK, grouped by type and code location." />
+      <PageHeader title="Errors" description="Errors your applications report from any language, grouped by type and code location." />
       {error && <Alert tone="bad">{error}</Alert>}
       <Card>
         <div className="card-header" style={{ flexWrap: 'wrap' }}>
@@ -59,7 +59,7 @@ export default function Errors() {
         {loading ? <SkeletonRows rows={5} /> : rows.length === 0 ? (
           <EmptyState icon="checkCircle" title={data?.length ? 'No matching errors' : 'No errors reported yet'}
                       action={!data?.length && <LinkButton href={href(routes.integrate)} icon="plug">Connect an app</LinkButton>}>
-            {data?.length ? 'Try a different search.' : 'Add the Spring Boot starter to your app with an ingest key. Exceptions show up here within seconds.'}
+            {data?.length ? 'Try a different search.' : 'Add a Linecause SDK (Node.js, Python or Java) to your app with an ingest key, or send errors from any language over HTTP. They show up here within seconds.'}
           </EmptyState>
         ) : (
           <div className="table-wrap">

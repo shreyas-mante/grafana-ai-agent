@@ -134,6 +134,21 @@ public class DemoService {
                 "payment-service", 15, false, Timestamp.from(now.minus(Duration.ofHours(1))), Timestamp.from(now.plus(Duration.ofDays(3650))),
                 Timestamp.from(now.minus(Duration.ofDays(6))));
 
+        // Deploy Guard history: the bad deploy behind the incident, and an earlier healthy one.
+        Instant badDeploy = incident.minus(Duration.ofMinutes(1));
+        String badVerdict = "{\"status\":\"WORSE\",\"checkedAt\":\"" + badDeploy.plus(Duration.ofMinutes(4)) + "\",\"checks\":1,\"signals\":["
+                + "{\"name\":\"5xx error rate (%)\",\"before\":0.4,\"after\":72.9,\"bad\":true},"
+                + "{\"name\":\"Latency (s)\",\"before\":0.042,\"after\":1.756,\"bad\":true}],"
+                + "\"reasons\":[\"5xx error rate (%) went from 0.400 to 72.9\",\"Latency (s) went from 0.0420 to 1.76\"]}";
+        db.update("insert into deploys(id, workspace_id, service, commit_sha, version, environment, deployed_at, status, check_at, checks, verdict, investigation_id, created_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "dpl_demobad0001", WORKSPACE, "payment-service", "5aef153", "v2.8.0", "production", Timestamp.from(badDeploy), "WORSE", null, 1, badVerdict, inv.path("id").asText(), Timestamp.from(badDeploy));
+        Instant goodDeploy = now.minus(Duration.ofDays(3));
+        String goodVerdict = "{\"status\":\"OK\",\"checkedAt\":\"" + goodDeploy.plus(Duration.ofMinutes(15)) + "\",\"checks\":3,\"signals\":["
+                + "{\"name\":\"5xx error rate (%)\",\"before\":0.4,\"after\":0.5,\"bad\":false},"
+                + "{\"name\":\"Latency (s)\",\"before\":0.041,\"after\":0.043,\"bad\":false}],\"reasons\":[]}";
+        db.update("insert into deploys(id, workspace_id, service, commit_sha, version, environment, deployed_at, status, check_at, checks, verdict, created_at) values (?,?,?,?,?,?,?,?,?,?,?,?)",
+                "dpl_demogood001", WORKSPACE, "payment-service", "489bb41", "v2.7.3", "production", Timestamp.from(goodDeploy), "HEALTHY", null, 3, goodVerdict, Timestamp.from(goodDeploy));
+
         db.update("insert into audit_events(workspace_id, actor, action, detail, event_at) values (?,?,?,?,?)",
                 WORKSPACE, "sdk", "error.reported", "PoolExhaustedException in payment-service", Timestamp.from(incident));
         db.update("insert into audit_events(workspace_id, actor, action, detail, event_at) values (?,?,?,?,?)",

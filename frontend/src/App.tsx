@@ -15,6 +15,7 @@ const InvestigationView = lazy(() => import('./pages/app/InvestigationView'));
 const Errors = lazy(() => import('./pages/app/Errors'));
 const Knowledge = lazy(() => import('./pages/app/Knowledge'));
 const Schedules = lazy(() => import('./pages/app/Schedules'));
+const Deploys = lazy(() => import('./pages/app/Deploys'));
 const Actions = lazy(() => import('./pages/app/Actions'));
 const Integrate = lazy(() => import('./pages/app/Integrate'));
 const Settings = lazy(() => import('./pages/app/Settings'));
@@ -108,6 +109,7 @@ function Root() {
   else if (path === routes.errors) page = <Errors />;
   else if (path === routes.knowledge) page = <Knowledge />;
   else if (path === routes.schedules) page = <Schedules />;
+  else if (path === routes.deploys) page = <Deploys />;
   else if (path === routes.actions) page = <Actions isOwner={isOwner} onChange={loadMeta} />;
   else if (path === routes.integrate) page = <Integrate />;
   else if (path === routes.settings) page = isOwner ? <Settings me={me} onChange={loadMeta} /> : <NotFound inApp />;

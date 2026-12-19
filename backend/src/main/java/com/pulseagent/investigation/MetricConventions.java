@@ -11,12 +11,12 @@ import java.util.function.Function;
  * HTTP exporters all name the same signals differently; the first convention found in the workspace's
  * Prometheus wins. Pure and deterministic, so it is unit-tested without a Prometheus.
  */
-final class MetricConventions {
+public final class MetricConventions {
     private MetricConventions() {}
 
-    record Probe(String title, String query) {}
+    public record Probe(String title, String query) {}
 
-    record Plan(List<Probe> probes, List<String> notes) {}
+    public record Plan(List<Probe> probes, List<String> notes) {}
 
     private record Counter(String name, List<String> statusLabels) {}
 
@@ -57,7 +57,7 @@ final class MetricConventions {
      * @param names  every metric name in the workspace's Prometheus
      * @param labels label names of a given metric (empty when unknown; the first candidate is then used)
      */
-    static Plan plan(Set<String> names, Function<String, Set<String>> labels, String service) {
+    public static Plan plan(Set<String> names, Function<String, Set<String>> labels, String service) {
         List<Probe> probes = new ArrayList<>();
         List<String> notes = new ArrayList<>();
         String s = sel(service);

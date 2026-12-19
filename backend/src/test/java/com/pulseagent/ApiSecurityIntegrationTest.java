@@ -463,6 +463,42 @@ class ApiSecurityIntegrationTest {
     }
 
     @Test
+    void deploysAreReportedByCiAndStayPrivateToTheWorkspace() throws Exception {
+        String body = "{\"service\":\"checkout\",\"commitSha\":\"489BB41\",\"version\":\"v1.4.2\",\"environment\":\"production\"}";
+        var first = M.readTree(mvc.perform(post("/api/v1/deploys").header("X-API-Key", aliceIngestKey).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString());
+        assertThat(first.path("status").asText()).isEqualTo("WATCHING");
+        assertThat(first.path("commitSha").asText()).isEqualTo("489bb41");
+        assertThat(first.path("id").asText()).startsWith("dpl_");
+        // CI retries must not create a second deploy.
+        var again = M.readTree(mvc.perform(post("/api/v1/deploys").header("X-API-Key", aliceIngestKey).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString());
+        assertThat(again.path("id").asText()).isEqualTo(first.path("id").asText());
+
+        for (String bad : new String[]{
+                "{\"service\":\"bad service!\"}", "{\"service\":\"x\",\"commitSha\":\"not-a-sha\"}",
+                "{\"service\":\"x\",\"deployedAt\":\"yesterday\"}",
+                "{\"service\":\"x\",\"deployedAt\":\"" + java.time.Instant.now().minusSeconds(2 * 86_400) + "\"}",
+                "{\"service\":\"x\",\"deployedAt\":\"" + java.time.Instant.now().plusSeconds(3600) + "\"}"}) {
+            mvc.perform(post("/api/v1/deploys").header("X-API-Key", aliceIngestKey).contentType(MediaType.APPLICATION_JSON).content(bad)).andExpect(status().isBadRequest());
+        }
+        // An ingest key can report deploys but not read anything.
+        mvc.perform(get("/api/deploys").header("X-API-Key", aliceIngestKey)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/deploys").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isUnauthorized());
+
+        var list = M.readTree(mvc.perform(get("/api/deploys").cookie(alice)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(list).hasSize(1);
+        assertThat(list.get(0).path("service").asText()).isEqualTo("checkout");
+        assertThat(mvc.perform(get("/api/deploys").cookie(bob)).andReturn().getResponse().getContentAsString()).isEqualTo("[]");
+
+        // The public demo shows its seeded deploys but cannot report any.
+        Cookie demo = mvc.perform(post("/api/auth/demo")).andReturn().getResponse().getCookie("pa_session");
+        var demoList = M.readTree(mvc.perform(get("/api/deploys").cookie(demo)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(demoList.toString()).contains("WORSE").contains("HEALTHY");
+        mvc.perform(w(post("/api/deploys"), demo).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+    }
+
+    @Test
     void anonymousIsRejectedAndHealthIsOpen() throws Exception {
         mvc.perform(get("/api/investigations")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/investigations").header("X-API-Key", "pa_admin_not_a_real_key_000000000000")).andExpect(status().isUnauthorized());
