@@ -45,6 +45,8 @@ public class Investigation implements ToolContext {
     private final ArrayNode chat = JsonUtil.arr();
     /** Generated write-ups (audience summaries, postmortem, reproduction test), keyed by kind. */
     private final ObjectNode writeups = JsonUtil.obj();
+    /** The fix pull request opened from this investigation: url, number, branch, by, at. */
+    private ObjectNode fixPr;
 
     public Investigation(String id, String workspaceId, String question, String service, int lookbackMinutes,
                          String errorGroupId, String trigger, Instant createdAt) {
@@ -103,6 +105,13 @@ public class Investigation implements ToolContext {
     public synchronized ObjectNode report() { return report; }
 
     public synchronized Instant finishedAt() { return finishedAt; }
+
+    public synchronized ObjectNode fixPr() { return fixPr == null ? null : fixPr.deepCopy(); }
+
+    public synchronized void setFixPr(String url, int number, String branch, String by) {
+        fixPr = JsonUtil.obj();
+        fixPr.put("url", url).put("number", number).put("branch", branch).put("by", by).put("at", Instant.now().toString());
+    }
 
     public synchronized String writeup(String key) {
         JsonNode n = writeups.get(key);
@@ -195,6 +204,7 @@ public class Investigation implements ToolContext {
             o.set("report", report);
             o.set("chat", chat.deepCopy());
             o.set("writeups", writeups.deepCopy());
+            if (fixPr != null) o.set("fixPr", fixPr.deepCopy());
         }
         return o;
     }
@@ -216,5 +226,6 @@ public class Investigation implements ToolContext {
         d.path("actions").forEach(a -> actions.add(a.asText()));
         d.path("chat").forEach(chat::add);
         if (d.path("writeups") instanceof ObjectNode w) writeups.setAll(w);
+        if (d.path("fixPr") instanceof ObjectNode f) fixPr = f.deepCopy();
     }
 }

@@ -108,6 +108,14 @@ public class AdminController {
                         .labels() + " log labels found";
                 case "tempo" -> env.tempo().orElseThrow(() -> new IllegalArgumentException(problem(env, "Set the Tempo URL first")))
                         .tags() + " trace tags found";
+                case "fixpr" -> {
+                    String repo = settings.get(ws, "github.repo");
+                    String token = settings.get(ws, "github.writeToken");
+                    if (repo == null || token == null) throw new IllegalArgumentException("Set the GitHub repository and the write token first");
+                    var info = new com.pulseagent.fixpr.GitHubRest(props.code().githubApiUrl(), repo, token).repo();
+                    if (!info.canPush()) throw new IllegalArgumentException("The token can read " + repo + " but cannot push. It needs Contents and Pull requests write access.");
+                    yield "Can open pull requests in " + repo + " (default branch " + info.defaultBranch() + ")";
+                }
                 case "grafana" -> env.grafana().orElseThrow(() -> new IllegalArgumentException(problem(env, "Set the Grafana URL first")))
                         .search("").path("dashboards").size() + " dashboards visible";
                 case "code" -> env.code().orElseThrow(() -> new IllegalArgumentException(problem(env, "Set the GitHub repository and token first")))

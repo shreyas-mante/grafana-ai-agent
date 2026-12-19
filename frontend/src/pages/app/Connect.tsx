@@ -80,7 +80,18 @@ function OwnerConnect({ me, onChange }: { me: Me; onChange: () => void }) {
         help={<ol className="connect-steps">
           <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer noopener">GitHub → new fine-grained token</a>.</li>
           <li>Pick only this repository. Permissions: <b>Contents: Read</b> (and <b>Metadata: Read</b>).</li>
-          <li>Generate, copy and paste it here. Linecause never writes to your code.</li>
+          <li>Generate, copy and paste it here. This token can only read. Writing (fix pull requests) uses a separate token in the card below, and only when you click.</li>
+        </ol>}
+      />
+      <ConnectCard
+        icon="pr" title="Fix pull requests" subtitle="One click from a fix to a GitHub pull request"
+        connected={isSet('github.repo') && isSet('github.writeToken')} test="fixpr" onSaved={refresh} defs={defs}
+        why="Lets an owner open a pull request with the AI's suggested fix, on a new branch. Linecause never merges and never changes CI files or secrets."
+        fields={[{ name: 'github.writeToken', label: 'GitHub write token', placeholder: 'github_pat_…', hint: isSet('github.repo') ? undefined : 'Set the repository in the Code card above first.' }]}
+        help={<ol className="connect-steps">
+          <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer noopener">GitHub → new fine-grained token</a>.</li>
+          <li>Pick only your repository. Permissions: <b>Contents: Read and write</b>, <b>Pull requests: Read and write</b> (and <b>Metadata: Read</b>).</li>
+          <li>Paste it here and press <b>Save and test</b>. It is stored encrypted and never shown again.</li>
         </ol>}
       />
       <ConnectCard

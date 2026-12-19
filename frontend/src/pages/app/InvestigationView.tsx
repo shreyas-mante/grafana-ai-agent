@@ -7,6 +7,7 @@ import { ago, dateTime, duration, num } from '../../lib/format';
 import { useApi, useDocumentTitle } from '../../lib/hooks';
 import { href, routes } from '../../lib/router';
 import type { Chart, CodeContext, Investigation, Me } from '../../lib/types';
+import FixPr from './FixPr';
 import { Impact, Writeups } from './Writeups';
 
 export default function InvestigationView({ id, me }: { id: string; me: Me }) {
@@ -135,6 +136,8 @@ export default function InvestigationView({ id, me }: { id: string; me: Me }) {
               </div>
             </Card>
           )}
+
+          {inv.status === 'COMPLETED' && inv.report && <FixPr inv={inv} me={me} onUpdate={setData} />}
 
           {inv.actions?.length > 0 && (
             <Alert tone="info">

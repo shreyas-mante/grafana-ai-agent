@@ -130,6 +130,8 @@ export interface Investigation {
   chat: { role: 'user' | 'assistant'; text: string; at: string }[];
   /** Saved write-ups keyed by kind:lang, e.g. "manager:en". */
   writeups?: Record<string, { text: string; source: string; at: string }>;
+  /** The fix pull request opened from this investigation. */
+  fixPr?: { url: string; number: number; branch: string; by?: string; at?: string } | null;
 }
 
 export interface ErrorGroup {

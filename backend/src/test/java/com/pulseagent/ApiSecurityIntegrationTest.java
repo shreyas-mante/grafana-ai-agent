@@ -499,6 +499,37 @@ class ApiSecurityIntegrationTest {
     }
 
     @Test
+    void fixPullRequestsAreOwnerOnlyPreviewContactsNothingAndTheDemoShowsAWorkingOne() throws Exception {
+        // Alice's offline investigation has no code change to propose.
+        String id = M.readTree(mvc.perform(w(post("/api/investigations"), alice).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"question\":\"Why is fp-svc slow?\",\"service\":\"fp-svc\"}")).andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString()).path("id").asText();
+        for (int i = 0; i < 60; i++) {
+            String st = M.readTree(mvc.perform(get("/api/investigations/" + id).cookie(alice)).andReturn().getResponse().getContentAsString()).path("status").asText();
+            if (st.equals("COMPLETED") || st.equals("FAILED")) break;
+            Thread.sleep(500);
+        }
+        var none = M.readTree(mvc.perform(get("/api/investigations/" + id + "/fix-pr").cookie(alice)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(none.path("available").asBoolean()).isFalse();
+        assertThat(none.path("reason").asText()).contains("no suggested code change");
+        assertThat(none.path("configured").asBoolean()).isFalse();
+        mvc.perform(w(post("/api/investigations/" + id + "/fix-pr"), alice)).andExpect(status().isBadRequest());
+        // An ingest key can never open one, and another workspace cannot even see the investigation.
+        mvc.perform(post("/api/investigations/" + id + "/fix-pr").header("X-API-Key", aliceIngestKey)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/investigations/" + id + "/fix-pr").cookie(bob)).andExpect(status().isNotFound());
+        mvc.perform(w(post("/api/investigations/" + id + "/fix-pr"), bob)).andExpect(status().isNotFound());
+
+        // The demo shows a real, applicable fix (preview only) and can open nothing.
+        Cookie demo = mvc.perform(post("/api/auth/demo")).andReturn().getResponse().getCookie("pa_session");
+        var p = M.readTree(mvc.perform(get("/api/investigations/inv_de30c0ffee000001/fix-pr").cookie(demo)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(p.path("available").asBoolean()).isTrue();
+        assertThat(p.path("title").asText()).startsWith("Fix: Connection pool exhausted");
+        assertThat(p.path("files").get(0).path("path").asText()).endsWith("PaymentService.java");
+        assertThat(p.path("body").asText()).contains("## Root cause").contains("Linecause never merges").contains("PaymentPoolRegressionTest");
+        assertThat(p.path("configured").asBoolean()).isFalse();
+        mvc.perform(w(post("/api/investigations/inv_de30c0ffee000001/fix-pr"), demo)).andExpect(status().isForbidden());
+    }
+
+    @Test
     void anonymousIsRejectedAndHealthIsOpen() throws Exception {
         mvc.perform(get("/api/investigations")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/investigations").header("X-API-Key", "pa_admin_not_a_real_key_000000000000")).andExpect(status().isUnauthorized());

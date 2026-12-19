@@ -3,6 +3,7 @@ package com.pulseagent.api;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pulseagent.investigation.Investigation;
 import com.pulseagent.investigation.InvestigationService;
+import com.pulseagent.fixpr.FixPrService;
 import com.pulseagent.investigation.WriteupService;
 import com.pulseagent.tenant.Actor;
 import jakarta.validation.Valid;
@@ -41,10 +42,12 @@ public class InvestigationController {
     static final String ID = "inv_[0-9a-f]{16}";
     private final InvestigationService service;
     private final WriteupService writeups;
+    private final FixPrService fixPr;
 
-    public InvestigationController(InvestigationService service, WriteupService writeups) {
+    public InvestigationController(InvestigationService service, WriteupService writeups, FixPrService fixPr) {
         this.service = service;
         this.writeups = writeups;
+        this.fixPr = fixPr;
     }
 
     @PostMapping
@@ -99,5 +102,38 @@ public class InvestigationController {
         }
         var r = writeups.generate(inv.get(), req.kind(), req.lang());
         return ResponseEntity.ok(Map.of("kind", r.kind(), "lang", r.lang(), "text", r.text(), "source", r.source(), "note", r.note() == null ? "" : r.note()));
+    }
+
+    /** What a fix pull request would contain, and whether this workspace can open one. Contacts nothing. */
+    @GetMapping("/{id}/fix-pr")
+    public ResponseEntity<?> fixPrPreview(@PathVariable String id) {
+        if (!id.matches(ID)) return ResponseEntity.notFound().build();
+        Actor a = Actor.current();
+        var inv = service.get(a.workspaceId(), id);
+        if (inv.isEmpty()) return ResponseEntity.notFound().build();
+        var p = fixPr.preview(inv.get());
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("available", p.available());
+        m.put("reason", p.reason());
+        m.put("title", p.title());
+        m.put("body", p.body());
+        m.put("branch", p.branch());
+        m.put("files", p.files());
+        m.put("diff", p.diff());
+        m.put("configured", fixPr.configured(a.workspaceId()));
+        m.put("fixPr", inv.get().fixPr());
+        return ResponseEntity.ok(m);
+    }
+
+    /** Opens the pull request (owners only). Never merges. */
+    @PostMapping("/{id}/fix-pr")
+    public ResponseEntity<?> openFixPr(@PathVariable String id) {
+        if (!id.matches(ID)) return ResponseEntity.notFound().build();
+        var inv = service.get(Actor.current().workspaceId(), id);
+        if (inv.isEmpty()) return ResponseEntity.notFound().build();
+        if (inv.get().status() != Investigation.Status.COMPLETED) {
+            return ResponseEntity.status(409).body(Map.of("error", "Wait for the investigation to finish first."));
+        }
+        return ResponseEntity.status(201).body(fixPr.open(Actor.current(), inv.get()));
     }
 }
