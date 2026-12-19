@@ -279,3 +279,22 @@ textarea.json-editor { font-family: var(--mono); font-size: 12.5px; min-height: 
 /* Integration picker (Add to your app): three across, two on phones */
 .integration-grid { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 760px) { .integration-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .integration-grid .integration-head { gap: 10px; } }
+
+/* Incident cost bar and the "Share this incident" panel */
+.impact-bar { display: flex; gap: 14px; align-items: flex-start; padding: 14px 18px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--bad) 35%, var(--border));
+  background: linear-gradient(100deg, color-mix(in srgb, var(--bad) 9%, var(--surface)), var(--surface) 70%); }
+.impact-icon { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.impact-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.impact-line { font-size: 16px; }
+.impact-value { color: var(--bad); font-size: 20px; letter-spacing: -0.02em; white-space: nowrap; }
+.impact-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-top: 8px; max-width: 460px; }
+.impact-form > :first-child { flex: 1 1 180px; }
+.writeup-tabs { overflow-x: auto; scrollbar-width: none; margin: 0 -2px; }
+.writeup-tabs::-webkit-scrollbar { display: none; }
+.writeup-tabs .tabs { flex-wrap: nowrap; }
+.writeup-tabs .tab { white-space: nowrap; }
+.writeup-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 14.5px; line-height: 1.65; margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+.writeup-text.md { font-family: var(--mono); font-size: 12.5px; line-height: 1.6; }
+.writeup .code-block pre { max-height: 460px; overflow: auto; font-size: 12px; }
+.writeup-actions { margin-top: 10px; align-items: center; }
+@media (max-width: 600px) { .impact-bar { padding: 12px; gap: 10px; } .impact-line { font-size: 15px; } .writeup-text { font-size: 15px; padding: 12px; } }

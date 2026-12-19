@@ -1426,5 +1426,47 @@
    "text": "Roll back first. Reverting 5aef153 restores the old order (gateway call outside the pool) and the error rate should drop within a couple of minutes. Then ship the suggested diff, which keeps the intent of 5aef153 without holding a connection during the gateway call.",
    "at": ""
   }
- ]
+ ],
+ "writeups": {
+  "engineer:en": {
+   "text": "Connection pool exhausted by slow gateway calls (high confidence)\n\nCause: commit 5aef153 moved gateway.authorize() inside the pooled section of PaymentService.charge() (PaymentService.java, lines 18 to 20). Every request now holds a DB connection for the whole ~1.5 s gateway call, so the 10-connection pool is saturated.\n\nEvidence: 5xx rate 0.4% -> 72.9%, p95 latency 42 ms -> 1.76 s, DB pool 35% -> 100%, request rate flat (19.4 -> 20.2 req/s), so this is not a load spike. 3,455 PoolExhaustedException errors on POST /api/payments.\n\nFix: call the gateway before taking a connection and hold the connection only for saveReceipt (diff in the report). Fastest mitigation: roll back 5aef153 (the rollback proposal is waiting for approval).\n\nNext: confirm the 5xx and pool charts return to baseline within 2 to 3 minutes; alert on pool usage above 90% for 5 minutes.",
+   "source": "ai",
+   "at": ""
+  },
+  "manager:en": {
+   "text": "Payments are failing: about 7 in 10 requests to POST /api/payments return errors, and responses take 1.76 s instead of 42 ms.\n\nImpact: about 3,455 failed payment requests so far, roughly ₹6.2 lakh of orders at risk at most (an upper bound: customers who retry are not lost). Traffic is normal, so this is not a load spike.\n\nCause: a recent change (commit 5aef153) makes every payment hold a database connection while it waits for the payment gateway, so connections run out. Confidence: high.\n\nNext: approve the proposed rollback of 5aef153 (it is waiting for an owner). Then ship the small permanent fix and add an alert on connection pool usage.",
+   "source": "ai",
+   "at": ""
+  },
+  "ceo:en": {
+   "text": "Payments are failing. About 3,455 payment attempts have failed, putting at most about ₹6.2 lakh of orders at risk (some customers will retry). The cause is known: a recent software change makes each payment wait too long for a shared resource. The fix is ready and needs one approval to roll the change back. We expect service to recover within a few minutes of that approval.",
+   "source": "ai",
+   "at": ""
+  },
+  "customer:en": {
+   "text": "Some payments may be failing or running slowly right now. We have found the cause and are working on a fix. If a payment did not go through, please try again in a few minutes. We will post another update as soon as this is resolved.",
+   "source": "ai",
+   "at": ""
+  },
+  "manager:hi": {
+   "text": "पेमेंट्स फेल हो रहे हैं: POST /api/payments के लगभग 10 में से 7 रिक्वेस्ट एरर दे रहे हैं, और जवाब आने में 42 ms की जगह 1.76 s लग रहा है।\n\nअसर: अब तक लगभग 3,455 पेमेंट रिक्वेस्ट फेल हुए, जिनमें ऑर्डर की कीमत ज़्यादा से ज़्यादा लगभग ₹6.2 लाख है (जो ग्राहक दोबारा कोशिश करते हैं वे नहीं खोते)। ट्रैफिक सामान्य है, यानी यह लोड बढ़ने की वजह से नहीं है।\n\nकारण: हालिया बदलाव (commit 5aef153) की वजह से हर पेमेंट payment gateway का जवाब आने तक database connection पकड़े रखता है, इसलिए connections खत्म हो जाते हैं। भरोसा: high.\n\nआगे: 5aef153 के प्रस्तावित rollback को approve करें (वह किसी owner के approval का इंतज़ार कर रहा है)। फिर छोटा स्थायी fix डालें और connection pool usage पर alert लगाएं।",
+   "source": "ai",
+   "at": ""
+  },
+  "ceo:hinglish": {
+   "text": "Payments fail ho rahe hain. Ab tak lagbhag 3,455 payment attempts fail hue, jinki value zyada se zyada ₹6.2 lakh hai (kuch customers dobara try karte hain, isliye asli nuksaan isse kam ho sakta hai). Wajah pata chal gayi hai: ek recent software change ki wajah se har payment ek shared resource ko zarurat se zyada der tak pakad ke rakhta hai. Fix tayyar hai, bas us change ko rollback karne ka ek approval chahiye. Approval ke kuch minute baad service normal hone ki ummeed hai.",
+   "source": "ai",
+   "at": ""
+  },
+  "postmortem:en": {
+   "text": "# Postmortem: Connection pool exhausted by slow gateway calls in payment-service\n\n## Summary\nAbout 7 in 10 requests to POST /api/payments failed with PoolExhaustedException after commit 5aef153 moved the payment gateway call inside the section that holds a database connection. Each payment held a connection for the ~1.5 s gateway call, so the 10-connection pool stayed full.\n\n## Impact\n- 3,455 failed payment requests (5xx rate rose from 0.4% to 72.9%).\n- Roughly ₹6.2 lakh of orders at risk at most (an upper bound: customers who retry are not lost).\n- p95 latency rose from 42 ms to 1.76 s. Traffic stayed flat (19.4 to 20.2 requests per second), so this was not a load spike.\n\n## Timeline\n- Investigation started: {{started}}\n- Investigation finished: {{finished}} (41 seconds, high confidence)\n- Incident start and end: TBD by the team\n\n## Root cause\nIn PaymentService.charge() (PaymentService.java, lines 18 to 20), pool.acquire() runs before gateway.authorize(). Commit 5aef153 (\"run gateway authorization inside the pooled unit of work\") made every connection wait on a slow external call.\n\n## Detection\nAn error spike on POST /api/payments was reported by the SDK and started an investigation automatically. Whether an alert also fired: TBD by the team.\n\n## Resolution\nProposed: roll back 5aef153 (waiting for owner approval), then ship the permanent fix: call the gateway first and hold a connection only to save the receipt. Confirm the 5xx and pool charts return to baseline within 2 to 3 minutes.\n\n## Action items\n- [ ] Approve and apply the rollback of 5aef153.\n- [ ] Ship the permanent fix together with a regression test (see \"Reproduce it\").\n- [ ] Alert when connection pool usage stays above 90% for 5 minutes.\n- [ ] Review other places that call an external service while holding a database connection.\n\n## Lessons learned\nTBD by the team.",
+   "source": "ai",
+   "at": ""
+  },
+  "repro:en": {
+   "text": "// Reproduces the incident: a slow payment gateway must not exhaust the database connection pool.\n// Fails today (the connection is held during the gateway call); passes once the gateway is called first.\nclass PaymentPoolRegressionTest {\n\n    @Test\n    void slowGatewayMustNotExhaustTheConnectionPool() throws Exception {\n        ConnectionPool pool = new ConnectionPool(new SimpleMeterRegistry());   // 10 connections\n        PaymentGateway gateway = new PaymentGateway();\n        gateway.setSlow(true);                                                 // each authorization takes about 1.5 s\n        PaymentService service = new PaymentService(pool, gateway);\n\n        int callers = 20;                                                      // more concurrent payments than connections\n        ExecutorService executor = Executors.newFixedThreadPool(callers);\n        List<Future<String>> results = new ArrayList<>();\n        for (int i = 0; i < callers; i++) results.add(executor.submit(() -> service.charge(49_900)));\n\n        int poolExhausted = 0;\n        for (Future<String> result : results) {\n            try {\n                result.get(30, TimeUnit.SECONDS);\n            } catch (ExecutionException e) {\n                if (e.getCause() instanceof ConnectionPool.PoolExhaustedException) poolExhausted++;\n            }\n        }\n        executor.shutdownNow();\n\n        assertEquals(0, poolExhausted, \"payments failed with PoolExhaustedException: the connection is held during the gateway call\");\n    }\n}",
+   "source": "ai",
+   "at": ""
+  }
+ }
 }

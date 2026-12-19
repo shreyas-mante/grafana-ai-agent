@@ -6,9 +6,10 @@ import { api } from '../../lib/api';
 import { ago, dateTime, duration, num } from '../../lib/format';
 import { useApi, useDocumentTitle } from '../../lib/hooks';
 import { href, routes } from '../../lib/router';
-import type { Chart, CodeContext, Investigation } from '../../lib/types';
+import type { Chart, CodeContext, Investigation, Me } from '../../lib/types';
+import { Impact, Writeups } from './Writeups';
 
-export default function InvestigationView({ id }: { id: string }) {
+export default function InvestigationView({ id, me }: { id: string; me: Me }) {
   const { data: inv, error, setData } = useApi<Investigation>(`/api/investigations/${id}`, {
     poll: (d) => (!d || d.status === 'QUEUED' || d.status === 'RUNNING' ? 1500 : false),
   });
@@ -51,6 +52,8 @@ export default function InvestigationView({ id }: { id: string }) {
           ))}
         </div>
       )}
+
+      {inv.status === 'COMPLETED' && <Impact inv={inv} me={me} />}
 
       <div className="inv-grid">
         <div className="stack">
@@ -150,6 +153,8 @@ export default function InvestigationView({ id }: { id: string }) {
               )}
             </div>
           )}
+
+          {inv.status === 'COMPLETED' && inv.report && <Writeups inv={inv} me={me} onUpdate={setData} />}
 
           {inv.status === 'COMPLETED' && <Chat inv={inv} onUpdate={setData} />}
         </div>

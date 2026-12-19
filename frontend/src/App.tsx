@@ -102,7 +102,7 @@ function Root() {
   const invId = match(/^\/app\/inv\/(inv_[0-9a-f]{16})$/, path)?.[0];
   let page;
   let active = path;
-  if (invId) { page = <InvestigationView id={invId} />; active = routes.investigations; }
+  if (invId) { page = <InvestigationView id={invId} me={me} />; active = routes.investigations; }
   else if (path === routes.app) page = <Overview me={me} meta={meta} />;
   else if (path === routes.investigations) page = <Investigations />;
   else if (path === routes.errors) page = <Errors />;

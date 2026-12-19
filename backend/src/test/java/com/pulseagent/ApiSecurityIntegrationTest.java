@@ -401,6 +401,68 @@ class ApiSecurityIntegrationTest {
     }
 
     @Test
+    void writeupsAndIncidentCostWorkPerWorkspaceAndStayReadOnlyInTheDemo() throws Exception {
+        // A real failing service, so the investigation has errors to count.
+        String ev = "{\"service\":\"wr-svc\",\"language\":\"python\",\"exceptionClass\":\"ValueError\",\"message\":\"bad\",\"frames\":[{\"methodName\":\"f\",\"fileName\":\"app/x.py\",\"lineNumber\":3}]}";
+        String errId = null;
+        for (int i = 0; i < 3; i++) {
+            errId = M.readTree(mvc.perform(post("/api/v1/errors").header("X-API-Key", aliceIngestKey).contentType(MediaType.APPLICATION_JSON).content(ev))
+                    .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString()).path("errorId").asText();
+            Thread.sleep(1100);   // the SDK de-duplicates within a second; the server counts each report
+        }
+        String id = M.readTree(mvc.perform(w(post("/api/investigations"), alice).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"question\":\"Why is wr-svc failing?\",\"service\":\"wr-svc\",\"errorGroupId\":\"" + errId + "\"}"))
+                .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString()).path("id").asText();
+        for (int i = 0; i < 60; i++) {
+            String st = M.readTree(mvc.perform(get("/api/investigations/" + id).cookie(alice)).andReturn().getResponse().getContentAsString()).path("status").asText();
+            if (st.equals("COMPLETED") || st.equals("FAILED")) break;
+            Thread.sleep(500);
+        }
+
+        // Cost in rupees needs the workspace's average order value.
+        var before = M.readTree(mvc.perform(get("/api/investigations/" + id + "/impact").cookie(alice)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(before.path("failedRequests").asLong()).isEqualTo(3);
+        assertThat(before.path("needsSetting").asBoolean()).isTrue();
+        assertThat(before.path("valueAtRiskInr").isNull()).isTrue();
+        mvc.perform(w(put("/api/admin/settings"), alice).contentType(MediaType.APPLICATION_JSON).content("{\"values\":{\"business.avgOrderValueInr\":\"abc\"}}")).andExpect(status().isBadRequest());
+        mvc.perform(w(put("/api/admin/settings"), alice).contentType(MediaType.APPLICATION_JSON).content("{\"values\":{\"business.avgOrderValueInr\":\"1450\"}}")).andExpect(status().isOk());
+        var after = M.readTree(mvc.perform(get("/api/investigations/" + id + "/impact").cookie(alice)).andReturn().getResponse().getContentAsString());
+        assertThat(after.path("valueAtRiskInr").asLong()).isEqualTo(3 * 1450L);
+        assertThat(after.path("needsSetting").asBoolean()).isFalse();
+
+        // Write-ups: no AI is configured in tests, so summaries come from templates and say so.
+        var mgr = M.readTree(mvc.perform(w(post("/api/investigations/" + id + "/writeups"), alice).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"kind\":\"manager\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(mgr.path("source").asText()).isEqualTo("offline");
+        assertThat(mgr.path("text").asText()).contains("3 requests failed").contains("₹4,350");
+        var hindi = M.readTree(mvc.perform(w(post("/api/investigations/" + id + "/writeups"), alice).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"kind\":\"ceo\",\"lang\":\"hi\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(hindi.path("lang").asText()).isEqualTo("en");
+        assertThat(hindi.path("note").asText()).contains("need AI");
+        assertThat(M.readTree(mvc.perform(w(post("/api/investigations/" + id + "/writeups"), alice).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"kind\":\"postmortem\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("text").asText()).startsWith("# Postmortem");
+        mvc.perform(w(post("/api/investigations/" + id + "/writeups"), alice).contentType(MediaType.APPLICATION_JSON).content("{\"kind\":\"repro\"}")).andExpect(status().isBadRequest());
+        mvc.perform(w(post("/api/investigations/" + id + "/writeups"), alice).contentType(MediaType.APPLICATION_JSON).content("{\"kind\":\"poem\"}")).andExpect(status().isBadRequest());
+
+        // They are stored with the investigation and come back with it.
+        var saved = M.readTree(mvc.perform(get("/api/investigations/" + id).cookie(alice)).andReturn().getResponse().getContentAsString());
+        assertThat(saved.path("writeups").has("manager:en")).isTrue();
+        assertThat(saved.path("writeups").has("postmortem:en")).isTrue();
+
+        // Another workspace can neither read the cost nor write about it.
+        mvc.perform(get("/api/investigations/" + id + "/impact").cookie(bob)).andExpect(status().isNotFound());
+        mvc.perform(w(post("/api/investigations/" + id + "/writeups"), bob).contentType(MediaType.APPLICATION_JSON).content("{\"kind\":\"ceo\"}")).andExpect(status().isNotFound());
+
+        // The public demo shows the saved write-ups but can generate nothing.
+        Cookie demo = mvc.perform(post("/api/auth/demo")).andReturn().getResponse().getCookie("pa_session");
+        var demoInv = M.readTree(mvc.perform(get("/api/investigations/inv_de30c0ffee000001").cookie(demo)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(demoInv.path("writeups").has("postmortem:en")).isTrue();
+        assertThat(demoInv.path("writeups").has("repro:en")).isTrue();
+        mvc.perform(get("/api/investigations/inv_de30c0ffee000001/impact").cookie(demo)).andExpect(status().isOk());
+        mvc.perform(w(post("/api/investigations/inv_de30c0ffee000001/writeups"), demo).contentType(MediaType.APPLICATION_JSON).content("{\"kind\":\"ceo\"}")).andExpect(status().isForbidden());
+    }
+
+    @Test
     void anonymousIsRejectedAndHealthIsOpen() throws Exception {
         mvc.perform(get("/api/investigations")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/investigations").header("X-API-Key", "pa_admin_not_a_real_key_000000000000")).andExpect(status().isUnauthorized());

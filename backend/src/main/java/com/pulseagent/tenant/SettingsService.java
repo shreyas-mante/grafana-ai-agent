@@ -64,6 +64,7 @@ public class SettingsService {
         def("slack.webhookUrl", "notify", "Slack incoming webhook URL", true, v -> require(v.startsWith("https://hooks.slack.com/services/") && v.length() < 300 && !v.contains(" "), "Must be a https://hooks.slack.com/services/ URL"));
         def("slack.signingSecret", "notify", "Slack app signing secret (for /pulse)", true, v -> require(v.matches("[0-9a-f]{32}"), "Paste the Signing Secret from your Slack app's Basic Information page (32 characters, 0-9 and a-f)"));
         def("notify.on", "notify", "Notify Slack for", false, v -> require(Set.of("alerts", "all", "none").contains(v), "Choose alerts, all or none"));
+        def("business.avgOrderValueInr", "business", "Average order value (₹), for incident cost", false, v -> require(v.matches("\\d{1,9}(\\.\\d{1,2})?"), "Enter an amount in rupees, like 1450"));
         def("actions.webhookUrl", "actions", "Remediation webhook URL", false, url);
         def("actions.webhookSecret", "actions", "Webhook signing secret", true, v -> require(v.length() >= 16 && v.length() <= 200, "Use at least 16 characters"));
     }

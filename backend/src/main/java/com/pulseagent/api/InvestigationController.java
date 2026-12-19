@@ -3,6 +3,7 @@ package com.pulseagent.api;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pulseagent.investigation.Investigation;
 import com.pulseagent.investigation.InvestigationService;
+import com.pulseagent.investigation.WriteupService;
 import com.pulseagent.tenant.Actor;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -34,11 +35,16 @@ public class InvestigationController {
 
     public record ChatRequest(@NotBlank @Size(max = 2000) String message) {}
 
+    public record WriteupRequest(@NotBlank @Pattern(regexp = "engineer|manager|ceo|customer|postmortem|repro") String kind,
+                                 @Pattern(regexp = "(en|hi|hinglish)?") String lang) {}
+
     static final String ID = "inv_[0-9a-f]{16}";
     private final InvestigationService service;
+    private final WriteupService writeups;
 
-    public InvestigationController(InvestigationService service) {
+    public InvestigationController(InvestigationService service, WriteupService writeups) {
         this.service = service;
+        this.writeups = writeups;
     }
 
     @PostMapping
@@ -72,5 +78,26 @@ public class InvestigationController {
             return ResponseEntity.status(409).body(Map.of("error", "Wait for the investigation to finish first."));
         }
         return ResponseEntity.ok(Map.of("answer", service.chat(inv.get(), req.message())));
+    }
+
+    /** What the incident cost: failed requests and, with an average order value set, the rupees at risk. */
+    @GetMapping("/{id}/impact")
+    public ResponseEntity<?> impact(@PathVariable String id) {
+        if (!id.matches(ID)) return ResponseEntity.notFound().build();
+        return service.get(Actor.current().workspaceId(), id).<ResponseEntity<?>>map(i -> ResponseEntity.ok(writeups.impact(i)))
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    /** Writes (or rewrites) an audience summary, postmortem or reproduction test and stores it with the investigation. */
+    @PostMapping("/{id}/writeups")
+    public ResponseEntity<?> writeup(@PathVariable String id, @Valid @RequestBody WriteupRequest req) {
+        if (!id.matches(ID)) return ResponseEntity.notFound().build();
+        var inv = service.get(Actor.current().workspaceId(), id);
+        if (inv.isEmpty()) return ResponseEntity.notFound().build();
+        if (inv.get().status() != Investigation.Status.COMPLETED) {
+            return ResponseEntity.status(409).body(Map.of("error", "Wait for the investigation to finish first."));
+        }
+        var r = writeups.generate(inv.get(), req.kind(), req.lang());
+        return ResponseEntity.ok(Map.of("kind", r.kind(), "lang", r.lang(), "text", r.text(), "source", r.source(), "note", r.note() == null ? "" : r.note()));
     }
 }

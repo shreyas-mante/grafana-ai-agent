@@ -44,3 +44,11 @@ export function initials(name?: string): string {
   const parts = clean.split(/[\s._-]+/).filter(Boolean);
   return ((parts[0]?.[0] || '?') + (parts[1]?.[0] || '')).toUpperCase();
 }
+
+/** 621900 -> "₹6.2 lakh", 25000000 -> "₹2.5 crore", 48500 -> "₹48,500". */
+export function rupees(n: number): string {
+  const trim = (v: number) => v.toFixed(1).replace(/\.0$/, '');
+  if (n >= 1e7) return `₹${trim(n / 1e7)} crore`;
+  if (n >= 1e5) return `₹${trim(n / 1e5)} lakh`;
+  return '₹' + Math.round(n).toLocaleString('en-IN');
+}

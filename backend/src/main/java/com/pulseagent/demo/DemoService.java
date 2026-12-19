@@ -8,6 +8,7 @@ import com.pulseagent.billing.UsageService;
 import com.pulseagent.config.JsonUtil;
 import com.pulseagent.errors.ErrorEventRequest;
 import com.pulseagent.errors.ErrorStore;
+import com.pulseagent.tenant.SettingsService;
 import com.pulseagent.tenant.WorkspaceService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,14 +43,16 @@ public class DemoService {
     private final WorkspaceService workspaces;
     private final ErrorStore errors;
     private final UsageService usage;
+    private final SettingsService settings;
     private final boolean enabled;
 
-    public DemoService(JdbcTemplate db, WorkspaceService workspaces, ErrorStore errors, UsageService usage,
+    public DemoService(JdbcTemplate db, WorkspaceService workspaces, ErrorStore errors, UsageService usage, SettingsService settings,
                        @Value("${app.demo.enabled:true}") boolean enabled) {
         this.db = db;
         this.workspaces = workspaces;
         this.errors = errors;
         this.usage = usage;
+        this.settings = settings;
         this.enabled = enabled;
     }
 
@@ -74,6 +77,7 @@ public class DemoService {
         db.update("delete from workspaces where id = ?", WORKSPACE); // cascades to everything else
         workspaces.create(WORKSPACE, "Demo: Acme Payments", "demo");
         usage.setPlan(WORKSPACE, Plan.TEAM, 3650);
+        settings.setRaw(WORKSPACE, "business.avgOrderValueInr", "180");   // makes the incident cost show in rupees
 
         Instant incident = now.minus(Duration.ofMinutes(38));
         Instant started = now.minus(Duration.ofMinutes(18));
@@ -102,6 +106,14 @@ public class DemoService {
         inv.put("createdAt", started.toString()).put("finishedAt", finished.toString())
                 .put("durationSeconds", 41.0).put("errorGroupId", group.id()).put("status", "COMPLETED");
         for (JsonNode m : inv.path("chat")) ((ObjectNode) m).put("at", finished.plusSeconds(90).toString());
+        // The saved write-ups: real timestamps instead of placeholders.
+        if (inv.path("writeups") instanceof ObjectNode wr) {
+            wr.fields().forEachRemaining(e -> {
+                ObjectNode w = (ObjectNode) e.getValue();
+                w.put("text", w.path("text").asText().replace("{{started}}", started.toString()).replace("{{finished}}", finished.toString()));
+                w.put("at", finished.plusSeconds(120).toString());
+            });
+        }
         rebuildCharts((ArrayNode) inv.path("charts"), incident, now);
         db.update("insert into investigations(id, workspace_id, status, trigger_type, question, service, lookback_minutes, error_group_id, title, confidence, created_at, finished_at, data) values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 inv.path("id").asText(), WORKSPACE, "COMPLETED", inv.path("trigger").asText(), inv.path("question").asText(),

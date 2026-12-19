@@ -128,6 +128,8 @@ export interface Investigation {
   actions: string[];
   report: Report | null;
   chat: { role: 'user' | 'assistant'; text: string; at: string }[];
+  /** Saved write-ups keyed by kind:lang, e.g. "manager:en". */
+  writeups?: Record<string, { text: string; source: string; at: string }>;
 }
 
 export interface ErrorGroup {

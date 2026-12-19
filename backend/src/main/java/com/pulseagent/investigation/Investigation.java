@@ -43,6 +43,8 @@ public class Investigation implements ToolContext {
     private final Map<String, JsonNode> knowledge = new LinkedHashMap<>();
     private final List<String> actions = new ArrayList<>();
     private final ArrayNode chat = JsonUtil.arr();
+    /** Generated write-ups (audience summaries, postmortem, reproduction test), keyed by kind. */
+    private final ObjectNode writeups = JsonUtil.obj();
 
     public Investigation(String id, String workspaceId, String question, String service, int lookbackMinutes,
                          String errorGroupId, String trigger, Instant createdAt) {
@@ -101,6 +103,16 @@ public class Investigation implements ToolContext {
     public synchronized ObjectNode report() { return report; }
 
     public synchronized Instant finishedAt() { return finishedAt; }
+
+    public synchronized String writeup(String key) {
+        JsonNode n = writeups.get(key);
+        return n == null ? null : n.path("text").asText(null);
+    }
+
+    public synchronized void putWriteup(String key, String text, String source) {
+        writeups.putObject(key).put("text", text).put("source", source).put("at", Instant.now().toString());
+        if (writeups.size() > 30) writeups.remove(writeups.fieldNames().next());
+    }
 
     public synchronized void addChat(String role, String text) {
         chat.addObject().put("role", role).put("text", text).put("at", Instant.now().toString());
@@ -182,6 +194,7 @@ public class Investigation implements ToolContext {
             o.set("actions", JsonUtil.M.valueToTree(actions));
             o.set("report", report);
             o.set("chat", chat.deepCopy());
+            o.set("writeups", writeups.deepCopy());
         }
         return o;
     }
@@ -202,5 +215,6 @@ public class Investigation implements ToolContext {
         d.path("knowledge").forEach(k -> knowledge.put(k.path("docId").asText(), k));
         d.path("actions").forEach(a -> actions.add(a.asText()));
         d.path("chat").forEach(chat::add);
+        if (d.path("writeups") instanceof ObjectNode w) writeups.setAll(w);
     }
 }
