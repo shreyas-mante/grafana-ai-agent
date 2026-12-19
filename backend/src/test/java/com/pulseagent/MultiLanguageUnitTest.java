@@ -101,6 +101,22 @@ class MultiLanguageUnitTest {
     }
 
     @Test
+    void javaPrefixesDoNotHideOtherLanguagesInTheSameWorkspace() {
+        // A company with a Java payment service (com.acme) and Node and Python services in one workspace.
+        List<String> prefixes = List.of("com.acme");
+        assertThat(ErrorStore.appFrames(List.of(new Frame("", "charge", "/app/src/pay.ts", 9)), prefixes, 1)).hasSize(1);
+        assertThat(ErrorStore.appFrames(List.of(new Frame("", "create", "app/orders.py", 4)), prefixes, 1)).hasSize(1);
+        assertThat(ErrorStore.appFrames(List.of(new Frame("org.springframework.X", "go", "X.java", 4)), prefixes, 1)).isEmpty();
+        // ...and folder prefixes do not hide the Java service.
+        List<String> mixed = List.of("com.acme", "src/");
+        assertThat(ErrorStore.appFrames(List.of(new Frame("com.acme.Pay", "charge", "Pay.java", 18)), mixed, 1)).hasSize(1);
+        assertThat(ErrorStore.appFrames(List.of(new Frame("", "f", "/app/shared/x.ts", 1)), mixed, 1)).isEmpty();
+        assertThat(ErrorStore.appFrames(List.of(new Frame("", "f", "/app/src/x.ts", 1)), mixed, 1)).hasSize(1);
+        assertThat(ErrorStore.appFrames(List.of(new Frame("", "f", "/app/src/x.ts", 1)), List.of("src/"), 1)).hasSize(1);
+        assertThat(ErrorStore.appFrames(List.of(new Frame("com.other.Y", "f", "Y.java", 1)), List.of("src/"), 1)).hasSize(1);
+    }
+
+    @Test
     void framesAreLabelledForHumansInEveryLanguage() {
         assertThat(new Frame("com.acme.Pay", "charge", "Pay.java", 18).label()).isEqualTo("com.acme.Pay.charge(Pay.java:18)");
         assertThat(new Frame("", "charge", "app/services/payment.py", 31).label()).isEqualTo("charge(app/services/payment.py:31)");

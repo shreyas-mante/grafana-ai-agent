@@ -389,6 +389,18 @@ class ApiSecurityIntegrationTest {
     }
 
     @Test
+    void sdkFilesAreDownloadableAsPlainTextAndNothingElseIsServedThere() throws Exception {
+        for (String f : new String[]{"linecause.py", "linecause.js", "linecause.d.ts"}) {
+            var r = mvc.perform(get("/sdk/" + f)).andExpect(status().isOk())
+                    .andExpect(header().string("Content-Type", containsString("text/plain"))).andReturn().getResponse();
+            assertThat(r.getContentAsString()).containsIgnoringCase("linecause").doesNotContain("PULSEAGENT_SECRET");
+        }
+        mvc.perform(get("/sdk/application.yml")).andExpect(status().isNotFound());
+        mvc.perform(get("/sdk/..%2Fapplication.yml")).andExpect(status().is4xxClientError());
+        mvc.perform(get("/sdk/linecause.py/../../application.yml")).andExpect(status().is4xxClientError());
+    }
+
+    @Test
     void anonymousIsRejectedAndHealthIsOpen() throws Exception {
         mvc.perform(get("/api/investigations")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/investigations").header("X-API-Key", "pa_admin_not_a_real_key_000000000000")).andExpect(status().isUnauthorized());

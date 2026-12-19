@@ -10,7 +10,7 @@ export interface Snippet { label: string; file: string; code: string }
 export default function DevCode({ snippets }: { snippets: Snippet[] }) {
   const [active, setActive] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [pill, setPill] = useState({ x: 0, w: 0 });
+  const [pill, setPill] = useState({ x: 0, y: 0, w: 0, h: 0 });
   const inner = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | undefined>(undefined);
 
@@ -18,7 +18,7 @@ export default function DevCode({ snippets }: { snippets: Snippet[] }) {
   useLayoutEffect(() => {
     const place = () => {
       const b = tabs.current[active];
-      if (b) setPill({ x: b.offsetLeft, w: b.offsetWidth });
+      if (b) setPill({ x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight });
     };
     place();
     window.addEventListener('resize', place);
@@ -41,7 +41,7 @@ export default function DevCode({ snippets }: { snippets: Snippet[] }) {
   return (
     <div className="dev-code">
       <div className="dev-tabs" role="tablist" aria-label="Integration examples">
-        <span className="dev-pill" aria-hidden="true" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} />
+        <span className="dev-pill" aria-hidden="true" style={{ transform: `translate(${pill.x}px, ${pill.y}px)`, width: pill.w, height: pill.h }} />
         {snippets.map((x, i) => (
           <button key={x.label} ref={(el) => { tabs.current[i] = el; }} role="tab" id={`dev-tab-${i}`} aria-selected={i === active}
                   aria-controls="dev-panel" tabIndex={i === active ? 0 : -1} onClick={() => setActive(i)}

@@ -92,14 +92,19 @@ public class ErrorStore {
         return !p.isEmpty() && LIBRARY_PATH.matcher(p).find();
     }
 
-    /** A prefix matches by class/package (JVM) or by folder (other languages, e.g. "src/" or "app/"). */
+    /**
+     * Prefixes only filter frames of their own kind, so one workspace can run services in several
+     * languages: "com.acme" (no slash) filters JVM frames, "src/" (with a slash) filters frames that
+     * carry a file path. A kind with no prefixes accepts every frame of that kind.
+     */
     static boolean inPackages(ErrorEventRequest.Frame f, List<String> packages) {
-        String file = "/" + f.fileName().replace('\\', '/').replaceFirst("^/+", "");
-        for (String raw : packages) {
-            String p = raw.trim();
-            if (p.isEmpty()) continue;
-            if (f.className().startsWith(p)) return true;
-            if (p.contains("/") && file.contains("/" + p.replaceFirst("^/+", ""))) return true;
+        String file = f.fileName().replace('\\', '/');
+        boolean jvm = !f.className().isEmpty() && !file.contains("/");
+        List<String> mine = packages.stream().map(String::trim).filter(p -> !p.isEmpty() && p.contains("/") != jvm).toList();
+        if (mine.isEmpty()) return true;
+        String path = "/" + file.replaceFirst("^/+", "");
+        for (String p : mine) {
+            if (jvm ? f.className().startsWith(p) : path.contains("/" + p.replaceFirst("^/+", ""))) return true;
         }
         return false;
     }
@@ -116,7 +121,7 @@ public class ErrorStore {
         for (ErrorEventRequest.Frame f : frames) {
             if (f.lineNumber() <= 0) continue;
             if (isLibraryFrame(f)) continue;
-            if (!packages.isEmpty() && !inPackages(f, packages)) continue;
+            if (!inPackages(f, packages)) continue;
             String key = f.className().isEmpty() ? f.fileName() : f.className().replaceAll("\\$.*", "");
             if (!seen.add(key)) continue;
             out.add(f);
